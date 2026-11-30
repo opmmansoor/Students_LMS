@@ -23,6 +23,8 @@ const CLASS_COLORS = {
   "8": "#EA580C", // Orange
   "9": "#4F46E5", // Indigo
   "10": "#0F766E", // Teal
+  "+1": "#840286",
+  "+2": "#e6ea0c"
 };
 
 const DEFAULT_COLOR = "#64748B";

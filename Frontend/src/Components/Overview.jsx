@@ -15,6 +15,7 @@ export default function Overview({
   getExamAverage,
   today,
   currentMonth,
+  todayActivities,
   setPage,
 }) {
   const average = getExamAverage();
@@ -43,9 +44,7 @@ export default function Overview({
     },
     {
       title: "Today's Activities",
-      value: data.activities.filter(
-        (a) => a.date === today
-      ).length,
+      value: todayActivities,
       description: "Activities recorded today",
       icon: ClipboardCheck,
     },
@@ -68,10 +67,8 @@ export default function Overview({
 
   return (
     <div>
-
       {/* Heading */}
       <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
-
         <div>
           <h1 className="text-2xl font-bold text-[#173B32]">
             Student Performance
@@ -88,24 +85,20 @@ export default function Overview({
         >
           + Add Student
         </button>
-
       </div>
 
       {/* Statistics */}
       <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-
         {stats.map((stat) => (
           <StatCard
             key={stat.title}
             {...stat}
           />
         ))}
-
       </div>
 
       {/* Class Graph + Recent Activities */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-
         {/* Class-wise Points Graph */}
         <TopPointsChart
           students={data.students}
@@ -114,7 +107,6 @@ export default function Overview({
 
         {/* Recent Activities */}
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-
           <div className="mb-5 flex items-center justify-between">
             <h2 className="font-bold text-slate-800">
               Recent Activities
@@ -134,7 +126,6 @@ export default function Overview({
             </p>
           ) : (
             <div className="space-y-4">
-
               {recentActivities.map((activity) => {
                 const student = data.students.find(
                   (s) =>
@@ -146,7 +137,6 @@ export default function Overview({
                     key={activity.id}
                     className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3 last:border-0"
                   >
-
                     <div>
                       <p className="text-sm font-semibold text-slate-700">
                         {student?.name || "Unknown student"}
@@ -167,19 +157,15 @@ export default function Overview({
                       {Number(activity.points) > 0 ? "+" : ""}
                       {activity.points} pts
                     </span>
-
                   </div>
                 );
               })}
-
             </div>
           )}
-
         </section>
 
         {/* Monthly Point Leaders */}
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-
           <h2 className="mb-5 font-bold text-slate-800">
             Monthly Point Leaders
           </h2>
@@ -190,7 +176,6 @@ export default function Overview({
             </p>
           ) : (
             leaders.map((student, index) => {
-
               const maximum = Math.max(
                 1,
                 ...leaders.map((s) => Math.max(0, s.points))
@@ -201,9 +186,7 @@ export default function Overview({
                   key={student.id}
                   className="mb-5"
                 >
-
                   <div className="mb-2 flex justify-between text-sm">
-
                     <span className="font-medium text-slate-700">
                       {index + 1}. {student.name}
                     </span>
@@ -211,7 +194,6 @@ export default function Overview({
                     <span className="font-bold text-[#176B55]">
                       {student.points} pts
                     </span>
-
                   </div>
 
                   <div className="h-2 overflow-hidden rounded-full bg-slate-100">
@@ -227,16 +209,12 @@ export default function Overview({
                       }}
                     />
                   </div>
-
                 </div>
               );
             })
           )}
-
         </section>
-
       </div>
-
     </div>
   );
 }
