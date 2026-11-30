@@ -1,13 +1,8 @@
-
-import {
-  Users,
-  ClipboardCheck,
-  Award,
-  BookOpen,
-} from "lucide-react";
+import { Users, ClipboardCheck, Award, BookOpen } from "lucide-react";
 
 import StatCard from "./StatCard";
 import TopPointsChart from "./TopPointsChart";
+import LatestMarkLeaderboard from "./LatestMarkLeaderboard";
 
 export default function Overview({
   data,
@@ -56,10 +51,7 @@ export default function Overview({
     },
     {
       title: "Exam Average",
-      value:
-        average === null
-          ? "—"
-          : `${average.toFixed(1)}%`,
+      value: average === null ? "—" : `${average.toFixed(1)}%`,
       description: "Average examination score",
       icon: BookOpen,
     },
@@ -90,27 +82,19 @@ export default function Overview({
       {/* Statistics */}
       <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat) => (
-          <StatCard
-            key={stat.title}
-            {...stat}
-          />
+          <StatCard key={stat.title} {...stat} />
         ))}
       </div>
 
       {/* Class Graph + Recent Activities */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         {/* Class-wise Points Graph */}
-        <TopPointsChart
-          students={data.students}
-          activities={data.activities}
-        />
+        <TopPointsChart students={data.students} activities={data.activities} />
 
         {/* Recent Activities */}
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-5 flex items-center justify-between">
-            <h2 className="font-bold text-slate-800">
-              Recent Activities
-            </h2>
+            <h2 className="font-bold text-slate-800">Recent Activities</h2>
 
             <button
               onClick={() => setPage("activities")}
@@ -128,8 +112,7 @@ export default function Overview({
             <div className="space-y-4">
               {recentActivities.map((activity) => {
                 const student = data.students.find(
-                  (s) =>
-                    String(s.id) === String(activity.studentId)
+                  (s) => String(s.id) === String(activity.studentId),
                 );
 
                 return (
@@ -178,14 +161,11 @@ export default function Overview({
             leaders.map((student, index) => {
               const maximum = Math.max(
                 1,
-                ...leaders.map((s) => Math.max(0, s.points))
+                ...leaders.map((s) => Math.max(0, s.points)),
               );
 
               return (
-                <div
-                  key={student.id}
-                  className="mb-5"
-                >
+                <div key={student.id} className="mb-5">
                   <div className="mb-2 flex justify-between text-sm">
                     <span className="font-medium text-slate-700">
                       {index + 1}. {student.name}
@@ -200,12 +180,10 @@ export default function Overview({
                     <div
                       className="h-full rounded-full bg-[#176B55]"
                       style={{
-                        width: `${
-                          Math.max(
-                            0,
-                            (student.points / maximum) * 100
-                          )
-                        }%`,
+                        width: `${Math.max(
+                          0,
+                          (student.points / maximum) * 100,
+                        )}%`,
                       }}
                     />
                   </div>
@@ -214,6 +192,10 @@ export default function Overview({
             })
           )}
         </section>
+      </div>
+      {/* Latest Mark Leaderboard */}
+      <div className="mt-6">
+        <LatestMarkLeaderboard students={data.students} exams={data.exams} />
       </div>
     </div>
   );

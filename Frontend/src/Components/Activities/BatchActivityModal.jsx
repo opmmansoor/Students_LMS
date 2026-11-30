@@ -30,7 +30,7 @@ export default function BatchActivityModal({
 }) {
   const [date, setDate] = useState(todayString());
   const [className, setClassName] = useState("");
-  const [category, setCategory] = useState("Qiraath");
+  const [category, setCategory] = useState("Qirath");
   const [teacher, setTeacher] = useState("");
   const [description, setDescription] = useState("");
   const [studentMarks, setStudentMarks] = useState({});
@@ -192,6 +192,7 @@ export default function BatchActivityModal({
                 Teacher
               </label>
               <input
+                name="teacher"
                 value={teacher}
                 onChange={(e) => setTeacher(e.target.value)}
                 placeholder="Teacher name"
@@ -205,6 +206,7 @@ export default function BatchActivityModal({
               Description (optional)
             </label>
             <input
+              name="description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Example: Monthly Qiraath assessment"

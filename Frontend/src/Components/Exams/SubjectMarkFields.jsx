@@ -59,6 +59,7 @@ export default function SubjectMarkFields({
 
             <input
               required
+              name="subject"
               value={item.subject}
               onChange={(e) =>
                 handleChange(
