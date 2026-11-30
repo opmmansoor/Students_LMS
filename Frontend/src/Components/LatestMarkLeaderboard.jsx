@@ -20,15 +20,12 @@ export default function LatestMarkLeaderboard({
   const [subjectFilter, setSubjectFilter] = useState("All");
   const [examTypeFilter, setExamTypeFilter] = useState("All");
 
-  // Normalize values before comparing
   const normalizeValue = (value) =>
     String(value ?? "").trim().toLowerCase();
 
-  // Get student class
   const getClassName = (student) =>
     String(student.className ?? student.class ?? "").trim();
 
-  // Get student ID
   const getStudentId = (studentId) => {
     if (studentId && typeof studentId === "object") {
       return String(studentId._id || studentId.id || "");
@@ -37,152 +34,232 @@ export default function LatestMarkLeaderboard({
     return String(studentId || "");
   };
 
-  // Get exam type
   const getExamType = (exam) =>
     String(exam.examType ?? exam.examName ?? "").trim();
 
-  // Calculate percentage
-  const getPercentage = (exam) => {
-    if (exam.percentage !== undefined && exam.percentage !== null) {
-      return Number(exam.percentage);
+  const getExamDate = (exam) =>
+    String(exam.date ?? "").slice(0, 10);
+
+  const getExamTime = (exam) => {
+    const time = new Date(exam.date).getTime();
+    return Number.isNaN(time) ? 0 : time;
+  };
+
+  const getPercentage = (marks, total) => {
+    const obtained = Number(marks);
+    const maximum = Number(total);
+
+    if (
+      !Number.isFinite(obtained) ||
+      !Number.isFinite(maximum) ||
+      maximum <= 0
+    ) {
+      return 0;
     }
 
-    const marks = Number(exam.marks);
-    const total = Number(exam.total);
-
-    if (!total || Number.isNaN(marks)) return 0;
-
-    return (marks / total) * 100;
+    return (obtained / maximum) * 100;
   };
 
   // Available classes
-  const classes = useMemo(() => {
-    return [
-      ...new Set(
-        students
-          .map(getClassName)
-          .filter(Boolean)
+  const classes = useMemo(
+    () =>
+      [
+        ...new Set(
+          students.map(getClassName).filter(Boolean)
+        ),
+      ].sort((a, b) =>
+        a.localeCompare(b, undefined, { numeric: true })
       ),
-    ].sort((a, b) =>
-      a.localeCompare(b, undefined, { numeric: true })
-    );
-  }, [students]);
+    [students]
+  );
 
   // Available subjects
-  const subjects = useMemo(() => {
-    return [
-      ...new Set(
-        exams
-          .map((exam) => String(exam.subject ?? "").trim())
-          .filter(Boolean)
-      ),
-    ].sort();
-  }, [exams]);
+  const subjects = useMemo(
+    () =>
+      [
+        ...new Set(
+          exams
+            .map((exam) => String(exam.subject ?? "").trim())
+            .filter(Boolean)
+        ),
+      ].sort(),
+    [exams]
+  );
 
   // Available exam types
-  const examTypes = useMemo(() => {
-    return [
-      ...new Set(
-        exams
-          .map(getExamType)
-          .filter(Boolean)
+  const examTypes = useMemo(
+    () =>
+      [
+        ...new Set(
+          exams.map(getExamType).filter(Boolean)
+        ),
+      ].sort((a, b) =>
+        a.localeCompare(b, undefined, { numeric: true })
       ),
-    ].sort((a, b) =>
-      a.localeCompare(b, undefined, { numeric: true })
-    );
-  }, [exams]);
+    [exams]
+  );
 
-  // Build latest exam leaderboard
+  // Build leaderboard
   const leaderboard = useMemo(() => {
-    const latestExams = new Map();
-
-    // Filter exams by subject and exam type
+    // Filter by exam type first
     const filteredExams = exams.filter((exam) => {
-      const matchesSubject =
-        subjectFilter === "All" ||
-        normalizeValue(exam.subject) ===
-          normalizeValue(subjectFilter);
-
-      const matchesExamType =
+      return (
         examTypeFilter === "All" ||
         normalizeValue(getExamType(exam)) ===
-          normalizeValue(examTypeFilter);
-
-      return matchesSubject && matchesExamType;
+          normalizeValue(examTypeFilter)
+      );
     });
 
-    // Find latest exam for each student
+    // Group exam records by student
+    const studentExamMap = new Map();
+
     filteredExams.forEach((exam) => {
       const studentId = getStudentId(exam.studentId);
 
       if (!studentId) return;
 
-      const parsedDate = new Date(exam.date).getTime();
-      const examTime = Number.isNaN(parsedDate) ? 0 : parsedDate;
-
-      const existing = latestExams.get(studentId);
-
-      if (!existing || examTime >= existing.examTime) {
-        latestExams.set(studentId, {
-          exam,
-          examTime,
-        });
+      if (!studentExamMap.has(studentId)) {
+        studentExamMap.set(studentId, []);
       }
+
+      studentExamMap.get(studentId).push(exam);
     });
 
     // Filter students by class
     return students
       .filter((student) => {
-        if (classFilter === "All") return true;
-
         return (
+          classFilter === "All" ||
           normalizeValue(getClassName(student)) ===
-          normalizeValue(classFilter)
+            normalizeValue(classFilter)
         );
       })
 
-      // Attach latest exam result
       .map((student) => {
-        const studentId = String(student.id || student._id || "");
-        const latest = latestExams.get(studentId);
+        const studentId = String(
+          student.id || student._id || ""
+        );
 
-        if (!latest) return null;
+        const studentExams =
+          studentExamMap.get(studentId) || [];
 
-        const exam = latest.exam;
+        if (studentExams.length === 0) return null;
+
+        let selectedRecords = [];
+
+        // ALL SUBJECTS: Get every subject from the latest exam session
+        if (subjectFilter === "All") {
+          const sessions = new Map();
+
+          studentExams.forEach((exam) => {
+            const sessionKey = JSON.stringify([
+              getExamType(exam),
+              getExamDate(exam),
+            ]);
+
+            if (!sessions.has(sessionKey)) {
+              sessions.set(sessionKey, {
+                date: getExamDate(exam),
+                examTime: getExamTime(exam),
+                examType: getExamType(exam),
+                records: [],
+              });
+            }
+
+            sessions.get(sessionKey).records.push(exam);
+          });
+
+          // Find latest exam session
+          const latestSession = [...sessions.values()].sort(
+            (a, b) => b.examTime - a.examTime
+          )[0];
+
+          if (!latestSession) return null;
+
+          // Keep the latest record for each subject
+          const subjectMap = new Map();
+
+          latestSession.records.forEach((exam) => {
+            const subjectKey = normalizeValue(exam.subject);
+
+            if (!subjectKey) return;
+
+            const existing = subjectMap.get(subjectKey);
+
+            if (
+              !existing ||
+              getExamTime(exam) >= getExamTime(existing)
+            ) {
+              subjectMap.set(subjectKey, exam);
+            }
+          });
+
+          selectedRecords = [...subjectMap.values()];
+        } else {
+          // INDIVIDUAL SUBJECT: Find latest result for that subject
+          selectedRecords = studentExams
+            .filter(
+              (exam) =>
+                normalizeValue(exam.subject) ===
+                normalizeValue(subjectFilter)
+            )
+            .sort(
+              (a, b) => getExamTime(b) - getExamTime(a)
+            )
+            .slice(0, 1);
+        }
+
+        if (selectedRecords.length === 0) return null;
+
+        // Calculate total marks across selected subjects
+        const obtained = selectedRecords.reduce(
+          (sum, exam) => sum + (Number(exam.marks) || 0),
+          0
+        );
+
+        const total = selectedRecords.reduce(
+          (sum, exam) => sum + (Number(exam.total) || 0),
+          0
+        );
+
+        const percentage = getPercentage(obtained, total);
+
+        const latestExam = [...selectedRecords].sort(
+          (a, b) => getExamTime(b) - getExamTime(a)
+        )[0];
 
         return {
           id: studentId,
 
-          name:
-            student.firstName
-              ? `${student.firstName} ${student.lastName || ""}`.trim()
-              : student.name || "Unknown Student",
+          name: student.firstName
+            ? `${student.firstName} ${student.lastName || ""}`.trim()
+            : student.name || "Unknown Student",
 
           className: getClassName(student),
 
-          subject: exam.subject || "—",
+          subject:
+            subjectFilter === "All"
+              ? "All Subjects"
+              : latestExam.subject || "—",
 
-          examType: getExamType(exam) || "—",
+          examType: getExamType(latestExam) || "—",
 
-          date: exam.date || "—",
+          date: getExamDate(latestExam) || "—",
 
-          marks: Number(exam.marks) || 0,
+          marks: obtained,
 
-          total: Number(exam.total) || 0,
+          total,
 
-          percentage: Number(getPercentage(exam).toFixed(1)),
+          percentage: Number(percentage.toFixed(1)),
         };
       })
 
       .filter(Boolean)
 
-      // Highest percentage first
       .sort((a, b) => b.percentage - a.percentage)
 
-      // Top 10 students
       .slice(0, 10)
 
-      // Assign rank
       .map((student, index) => ({
         ...student,
         rank: index + 1,
@@ -250,6 +327,7 @@ export default function LatestMarkLeaderboard({
             onChange={(e) => setSubjectFilter(e.target.value)}
             className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#176B55]"
           >
+            {/* Default: All Subjects */}
             <option value="All">All Subjects</option>
 
             {subjects.map((subject) => (
@@ -280,7 +358,6 @@ export default function LatestMarkLeaderboard({
             ))}
           </select>
         </div>
-
       </div>
 
       {/* Graph */}
@@ -330,9 +407,9 @@ export default function LatestMarkLeaderboard({
                 />
 
                 <Tooltip
-                  formatter={(value) => [
+                  formatter={(value, name, props) => [
                     `${value}%`,
-                    "Percentage",
+                    `Percentage (${props.payload.marks}/${props.payload.total})`,
                   ]}
                   labelFormatter={(name) => `Student: ${name}`}
                 />
@@ -400,7 +477,7 @@ export default function LatestMarkLeaderboard({
                       {student.subject}
                     </td>
 
-                    <td className="px-3 py-3 text-slate-600">
+                    <td className="px-3 py-3 font-semibold text-slate-700">
                       {student.marks} / {student.total}
                     </td>
 
@@ -419,7 +496,6 @@ export default function LatestMarkLeaderboard({
       <p className="mt-4 text-xs text-slate-400">
         Showing {leaderboard.length} students
       </p>
-
     </section>
   );
 }

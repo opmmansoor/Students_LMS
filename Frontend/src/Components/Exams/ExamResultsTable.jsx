@@ -1,4 +1,3 @@
-
 import { useMemo } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 
@@ -61,9 +60,7 @@ const monthlyClassThemes = [
 
 // Select theme based on exam type and class
 const getTheme = (examName, className) => {
-  const name = String(examName || "")
-    .trim()
-    .toLowerCase();
+  const name = String(examName || "").trim().toLowerCase();
 
   if (
     name.includes("half-year") ||
@@ -78,8 +75,7 @@ const getTheme = (examName, className) => {
   );
 
   const themeIndex =
-    (Math.max(1, classNumber) - 1) %
-    monthlyClassThemes.length;
+    (Math.max(1, classNumber) - 1) % monthlyClassThemes.length;
 
   return monthlyClassThemes[themeIndex];
 };
@@ -148,10 +144,8 @@ export default function ExamResultsTable({
       const className = getClassName(exam);
       const date = getExamDate(exam);
 
-      const studentKey =
-        studentId || getStudentName(exam);
+      const studentKey = studentId || getStudentName(exam);
 
-      // JSON avoids accidental key collisions
       const groupKey = JSON.stringify([
         examName,
         className,
@@ -344,64 +338,39 @@ export default function ExamResultsTable({
                           }
                           className="hover:bg-slate-50"
                         >
+                          {/* Student Name */}
                           <td className="whitespace-nowrap p-4 font-semibold text-slate-800">
                             {student.studentName}
                           </td>
 
-                          {/* Subject Marks */}
+                          {/* Subject Marks Only */}
                           {subjects.map((subject) => {
                             const exam =
                               student.subjectMarks[subject];
 
-                            if (!exam) {
-                              return (
-                                <td
-                                  key={subject}
-                                  className="p-4 text-slate-400"
-                                >
-                                  -
-                                </td>
-                              );
-                            }
-
-                            const subjectStatus = getStatus(
-                              exam.marks,
-                              exam.total
-                            );
-
                             return (
                               <td
                                 key={subject}
-                                className="p-4"
+                                className="p-4 font-semibold text-slate-700"
                               >
-                                <div className="flex flex-col items-start gap-2">
-                                  <span className="font-semibold">
-                                    {exam.marks}/{exam.total}
-                                  </span>
-
-                                  <span
-                                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(
-                                      subjectStatus
-                                    )}`}
-                                  >
-                                    {subjectStatus}
-                                  </span>
-                                </div>
+                                {exam
+                                  ? `${exam.marks}/${exam.total}`
+                                  : "-"}
                               </td>
                             );
                           })}
 
                           {/* Total */}
-                          <td className="whitespace-nowrap p-4 font-semibold">
+                          <td className="whitespace-nowrap p-4 font-semibold text-slate-800">
                             {obtained}/{total}
                           </td>
 
                           {/* Percentage */}
-                          <td className="p-4 font-semibold">
+                          <td className="p-4 font-semibold text-slate-800">
                             {percentage.toFixed(1)}%
                           </td>
 
-                          {/* Overall Status */}
+                          {/* Overall Status - Only One */}
                           <td className="p-4">
                             <span
                               className={`rounded-full px-3 py-1 text-xs font-semibold ${statusClass(
