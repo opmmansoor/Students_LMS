@@ -1,8 +1,10 @@
+
 import { Users, ClipboardCheck, Award, BookOpen } from "lucide-react";
 
 import StatCard from "./StatCard";
 import TopPointsChart from "./TopPointsChart";
-import LatestMarkLeaderboard from "./LatestMarkLeaderboard";
+import LifetimePointsChart from "./LifetimePointsChart";
+import LatestMarkLeaderboard from ".LatestMarkLeaderboard";
 
 export default function Overview({
   data,
@@ -22,11 +24,6 @@ export default function Overview({
       points: getPoints(student.id, currentMonth),
     }))
     .sort((a, b) => b.points - a.points)
-    .slice(0, 5);
-
-  // Recent activities
-  const recentActivities = [...data.activities]
-    .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 5);
 
   // Dashboard statistics
@@ -73,7 +70,7 @@ export default function Overview({
 
         <button
           onClick={() => setPage("students")}
-          className="rounded-lg bg-[#176B55] px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
+          className="rounded-lg bg-[#176B55] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#125642]"
         >
           + Add Student
         </button>
@@ -86,70 +83,24 @@ export default function Overview({
         ))}
       </div>
 
-      {/* Class Graph + Recent Activities */}
+      {/* Graphs */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+
         {/* Class-wise Points Graph */}
-        <TopPointsChart students={data.students} activities={data.activities} />
+        <TopPointsChart
+          students={data.students}
+          activities={data.activities}
+        />
 
-        {/* Recent Activities */}
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-5 flex items-center justify-between">
-            <h2 className="font-bold text-slate-800">Recent Activities</h2>
-
-            <button
-              onClick={() => setPage("activities")}
-              className="text-xs font-semibold text-[#176B55]"
-            >
-              View all
-            </button>
-          </div>
-
-          {recentActivities.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-400">
-              No activities recorded yet.
-            </p>
-          ) : (
-            <div className="space-y-4">
-              {recentActivities.map((activity) => {
-                const student = data.students.find(
-                  (s) => String(s.id) === String(activity.studentId),
-                );
-
-                return (
-                  <div
-                    key={activity.id}
-                    className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3 last:border-0"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold text-slate-700">
-                        {student?.name || "Unknown student"}
-                      </p>
-
-                      <p className="text-xs text-slate-400">
-                        {activity.category} · {activity.date}
-                      </p>
-                    </div>
-
-                    <span
-                      className={`text-sm font-bold ${
-                        Number(activity.points) >= 0
-                          ? "text-green-600"
-                          : "text-red-600"
-                      }`}
-                    >
-                      {Number(activity.points) > 0 ? "+" : ""}
-                      {activity.points} pts
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
+        {/* Lifetime Points Graph */}
+        <LifetimePointsChart
+          students={data.students}
+          activities={data.activities}
+        />
 
         {/* Monthly Point Leaders */}
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-5 font-bold text-slate-800">
+          <h2 className="mb-5 font-bold text-[#173B32]">
             Monthly Point Leaders
           </h2>
 
@@ -193,9 +144,13 @@ export default function Overview({
           )}
         </section>
       </div>
-      {/* Latest Mark Leaderboard */}
+
+      {/* Latest Exam Mark Leaderboard */}
       <div className="mt-6">
-        <LatestMarkLeaderboard students={data.students} exams={data.exams} />
+        <LatestMarkLeaderboard
+          students={data.students}
+          exams={data.exams}
+        />
       </div>
     </div>
   );
