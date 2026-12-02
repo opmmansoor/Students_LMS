@@ -4,7 +4,7 @@ import { Users, ClipboardCheck, Award, BookOpen } from "lucide-react";
 import StatCard from "./StatCard";
 import TopPointsChart from "./TopPointsChart";
 import LifetimePointsChart from "./LifetimePointsChart";
-import LatestMarkLeaderboard from ".LatestMarkLeaderboard";
+import LatestMarkLeaderboard from "./LatestMarkLeaderboard";
 
 export default function Overview({
   data,
