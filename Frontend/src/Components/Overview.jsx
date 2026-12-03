@@ -83,66 +83,74 @@ export default function Overview({
         ))}
       </div>
 
-      {/* Graphs */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+      {/* Main Dashboard Layout */}
+      <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-2">
 
-        {/* Class-wise Points Graph */}
-        <TopPointsChart
-          students={data.students}
-          activities={data.activities}
-        />
+        {/* LEFT SIDE: Top Points + Monthly Leaders */}
+        <div className="flex min-w-0 flex-col gap-5">
 
-        {/* Lifetime Points Graph */}
-        <LifetimePointsChart
-          students={data.students}
-          activities={data.activities}
-        />
+          {/* Top Points Chart */}
+          <TopPointsChart
+            students={data.students}
+            activities={data.activities}
+          />
 
-        {/* Monthly Point Leaders */}
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-5 font-bold text-[#173B32]">
-            Monthly Point Leaders
-          </h2>
+          {/* Monthly Point Leaders */}
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
 
-          {leaders.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-400">
-              Add students to view rankings.
-            </p>
-          ) : (
-            leaders.map((student, index) => {
-              const maximum = Math.max(
-                1,
-                ...leaders.map((s) => Math.max(0, s.points)),
-              );
+            <h2 className="mb-5 font-bold text-[#173B32]">
+              Monthly Point Leaders
+            </h2>
 
-              return (
-                <div key={student.id} className="mb-5">
-                  <div className="mb-2 flex justify-between text-sm">
-                    <span className="font-medium text-slate-700">
-                      {index + 1}. {student.name}
-                    </span>
+            {leaders.length === 0 ? (
+              <p className="py-8 text-center text-sm text-slate-400">
+                Add students to view rankings.
+              </p>
+            ) : (
+              leaders.map((student, index) => {
+                const maximum = Math.max(
+                  1,
+                  ...leaders.map((s) => Math.max(0, s.points))
+                );
 
-                    <span className="font-bold text-[#176B55]">
-                      {student.points} pts
-                    </span>
+                return (
+                  <div key={student.id} className="mb-5">
+                    <div className="mb-2 flex justify-between text-sm">
+                      <span className="font-medium text-slate-700">
+                        {index + 1}. {student.name}
+                      </span>
+
+                      <span className="font-bold text-[#176B55]">
+                        {student.points} pts
+                      </span>
+                    </div>
+
+                    <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="h-full rounded-full bg-[#176B55]"
+                        style={{
+                          width: `${Math.max(
+                            0,
+                            (student.points / maximum) * 100
+                          )}%`,
+                        }}
+                      />
+                    </div>
                   </div>
+                );
+              })
+            )}
+          </section>
+        </div>
 
-                  <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className="h-full rounded-full bg-[#176B55]"
-                      style={{
-                        width: `${Math.max(
-                          0,
-                          (student.points / maximum) * 100,
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </section>
+        {/* RIGHT SIDE: Lifetime Points */}
+        <div className="min-w-0 [&>section]:h-full">
+          <LifetimePointsChart
+            students={data.students}
+            activities={data.activities}
+          />
+        </div>
+
       </div>
 
       {/* Latest Exam Mark Leaderboard */}

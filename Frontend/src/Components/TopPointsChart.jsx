@@ -14,17 +14,17 @@ import {
 // Colors based on class
 const CLASS_COLORS = {
   "1": "#176B55",
-  "2": "#2563EB", // Blue
-  "3": "#D97706", // Orange
-  "4": "#7C3AED", // Purple
-  "5": "#16A34A", // Green
-  "6": "#DB2777", // Pink
-  "7": "#0891B2", // Cyan
-  "8": "#EA580C", // Orange
-  "9": "#4F46E5", // Indigo
-  "10": "#0F766E", // Teal
+  "2": "#2563EB",
+  "3": "#D97706",
+  "4": "#7C3AED",
+  "5": "#16A34A",
+  "6": "#DB2777",
+  "7": "#0891B2",
+  "8": "#EA580C",
+  "9": "#4F46E5",
+  "10": "#0F766E",
   "+1": "#840286",
-  "+2": "#e6ea0c"
+  "+2": "#e6ea0c",
 };
 
 const DEFAULT_COLOR = "#64748B";
@@ -94,8 +94,6 @@ export default function TopPointsChart({
       .slice(0, 10)
       .map((student) => ({
         ...student,
-
-        // Assign color using className
         color:
           CLASS_COLORS[student.className] || DEFAULT_COLOR,
       }));
@@ -109,7 +107,9 @@ export default function TopPointsChart({
   ]);
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    // Only UI height changed: h-full + min-height
+    <section className="flex h-full min-h-[650px] flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+
       <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-lg font-bold text-[#173B32]">
@@ -152,7 +152,7 @@ export default function TopPointsChart({
       </div>
 
       {chartData.length === 0 ? (
-        <div className="py-12 text-center text-sm text-slate-400">
+        <div className="flex flex-1 items-center justify-center py-12 text-center text-sm text-slate-400">
           No student points available for this filter.
         </div>
       ) : (
@@ -236,7 +236,7 @@ export default function TopPointsChart({
         ))}
       </div>
 
-      <p className="mt-3 text-xs text-slate-400">
+      <p className="mt-auto pt-3 text-xs text-slate-400">
         Showing {chartData.length} students ·{" "}
         {period === "day" ? "Today" : "This month"}
       </p>

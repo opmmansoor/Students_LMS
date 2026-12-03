@@ -1,4 +1,3 @@
-
 import {
   LayoutDashboard,
   Users,
@@ -6,6 +5,7 @@ import {
   GraduationCap,
   ChartNoAxesColumn,
   School,
+  PanelLeftClose,
 } from "lucide-react";
 
 const menuItems = [
@@ -16,57 +16,122 @@ const menuItems = [
   { id: "reports", name: "Reports", icon: ChartNoAxesColumn },
 ];
 
-export default function Sidebar({ page, setPage }) {
+export default function Sidebar({
+  page,
+  setPage,
+  isOpen,
+  toggleSidebar,
+}) {
   return (
-    <aside className="w-full bg-[#173B32] p-4 text-white md:min-h-screen md:w-64">
+    <>
+      {/* Mobile Overlay */}
+      {isOpen && (
+        <div
+          onClick={toggleSidebar}
+          className="fixed inset-0 z-40 bg-black/40 md:hidden"
+        />
+      )}
 
-      <div className="mb-7 flex items-center gap-3 px-2">
-        <School size={28} className="text-emerald-300" />
+      <aside
+        className={`fixed left-0 top-0 z-50 flex h-screen flex-col
+        bg-[#173B32] text-white shadow-xl
+        transition-all duration-300 ease-in-out
+        ${isOpen ? "w-64" : "w-20"}
+        ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
+      >
+        {/* Header */}
+        <div className="flex h-20 items-center justify-between px-4">
+          {isOpen && (
+            <div className="flex items-center gap-3">
+              <School size={27} className="shrink-0 text-emerald-300" />
 
-        <div>
-          <h2 className="font-bold tracking-wide">
-             <span> ISHA`ATHUSSUNNA </span> 
-             <span> MADRASA LMS </span>
-          </h2>
-          <p className="text-[9px] text-slate-400">
-            STUDENT PERFORMANCE PORTAL
-          </p>
+              <div>
+                <h2 className="text-xs font-bold leading-5 tracking-wide">
+                  ISHA`ATHUSSUNNA
+                  <br />
+                  MADRASA LMS
+                </h2>
+
+                <p className="text-[8px] text-emerald-200/60">
+                  STUDENT PERFORMANCE PORTAL
+                </p>
+              </div>
+            </div>
+          )}
+
+          {!isOpen && (
+            <School size={27} className="mx-auto text-emerald-300" />
+          )}
+
+          <button
+            onClick={toggleSidebar}
+            className="rounded-lg p-2 text-emerald-100 transition hover:bg-[#244E43]"
+            title={isOpen ? "Close sidebar" : "Open sidebar"}
+          >
+            <PanelLeftClose
+              size={20}
+              className={!isOpen ? "rotate-180" : ""}
+            />
+          </button>
         </div>
-      </div>
 
-      <p className="mb-3 px-3 text-xs tracking-widest text-slate-400">
-        WORKSPACE
-      </p>
+        {/* Workspace */}
+        {isOpen && (
+          <p className="mb-4 px-6 text-[10px] font-semibold tracking-[2px] text-emerald-200/50">
+            WORKSPACE
+          </p>
+        )}
 
-      <nav className="flex gap-2 overflow-x-auto md:flex-col">
+        {/* Navigation */}
+        <nav className="flex flex-1 flex-col gap-2 px-3">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = page === item.id;
 
-        {menuItems.map((item) => {
-          const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  setPage(item.id);
+                  // Close drawer after navigation on mobile
+                  if (window.innerWidth < 768) {
+                    toggleSidebar();
+                  }
+                }}
+                title={!isOpen ? item.name : ""}
+                className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-all
+                  ${!isOpen ? "justify-center" : ""}
+                  ${
+                    isActive
+                      ? "bg-[#176B55] text-white shadow-md"
+                      : "text-emerald-50/70 hover:bg-[#244E43] hover:text-white"
+                  }`}
+              >
+                <Icon size={19} className="shrink-0" />
 
-          return (
-            <button
-              key={item.id}
-              onClick={() => setPage(item.id)}
-              className={`flex shrink-0 items-center gap-3 rounded-lg px-4 py-3 text-sm transition ${
-                page === item.id
-                  ? "bg-[#176B55] text-white"
-                  : "text-slate-300 hover:bg-[#244E43]"
-              }`}
-            >
-              <Icon size={18} />
-              {item.name}
-            </button>
-          );
-        })}
+                {isOpen && <span>{item.name}</span>}
 
-      </nav>
+                {isActive && isOpen && (
+                  <span className="ml-auto h-1.5 w-1.5 rounded-full bg-emerald-300" />
+                )}
+              </button>
+            );
+          })}
+        </nav>
 
-      <div className="mt-8 hidden border-t border-slate-700 pt-5 text-xs text-slate-400 md:block">
-        Academic Administration
-        <br />
-        Learning Management System
-      </div>
+        {/* Footer */}
+        {isOpen && (
+          <div className="border-t border-white/10 px-5 py-5">
+            <p className="text-xs font-medium text-emerald-100/80">
+              Academic Administration
+            </p>
 
-    </aside>
+            <p className="mt-1 text-[10px] text-emerald-100/40">
+              Learning Management System
+            </p>
+          </div>
+        )}
+      </aside>
+    </>
   );
 }

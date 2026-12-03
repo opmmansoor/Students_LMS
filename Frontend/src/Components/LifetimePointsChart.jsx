@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from "react";
 import { Trophy, Medal, Award } from "lucide-react";
 

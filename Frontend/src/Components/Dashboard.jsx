@@ -1,8 +1,11 @@
-
 import { useCallback, useEffect, useState } from "react";
+import { Menu } from "lucide-react";
 
 export default function Dashboard({ components, api }) {
+  // =================================
   // COMPONENTS
+  // =================================
+
   const {
     Sidebar,
     Header,
@@ -13,7 +16,10 @@ export default function Dashboard({ components, api }) {
     Reports,
   } = components;
 
+  // =================================
   // API FUNCTIONS
+  // =================================
+
   const {
     getStudents,
     createStudent,
@@ -31,9 +37,9 @@ export default function Dashboard({ components, api }) {
     deleteExamApi,
   } = api;
 
-  // --------------------------------
+  // =================================
   // INITIAL DATA
-  // --------------------------------
+  // =================================
 
   const empty = {
     students: [],
@@ -49,9 +55,19 @@ export default function Dashboard({ components, api }) {
 
   const [error, setError] = useState("");
 
-  // --------------------------------
+  // =================================
+  // SIDEBAR OPEN / CLOSE
+  // =================================
+
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
+  const toggleSidebar = () => {
+    setIsSidebarOpen((prev) => !prev);
+  };
+
+  // =================================
   // NORMALIZE MONGODB ID REFERENCES
-  // --------------------------------
+  // =================================
 
   const normalizeRecord = (item) => ({
     ...item,
@@ -67,9 +83,9 @@ export default function Dashboard({ components, api }) {
       : "",
   });
 
-  // --------------------------------
+  // =================================
   // NORMALIZE STUDENT DATA
-  // --------------------------------
+  // =================================
 
   const normalizeStudent = (student) => ({
     ...normalizeRecord(student),
@@ -87,9 +103,9 @@ export default function Dashboard({ components, api }) {
       (student.isActive === false ? "TC" : "Active"),
   });
 
-  // --------------------------------
+  // =================================
   // GET TODAY'S DATE
-  // --------------------------------
+  // =================================
 
   const todayString = () => {
     const date = new Date();
@@ -105,18 +121,18 @@ export default function Dashboard({ components, api }) {
 
   const currentMonth = today.slice(0, 7);
 
-  // --------------------------------
+  // =================================
   // TODAY'S ACTIVITIES COUNT
-  // --------------------------------
+  // =================================
 
   const todayActivities = data.activities.filter(
     (activity) =>
       String(activity.date).slice(0, 10) === today
   ).length;
 
-  // --------------------------------
+  // =================================
   // FETCH ALL DATA
-  // --------------------------------
+  // =================================
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -145,23 +161,19 @@ export default function Dashboard({ components, api }) {
     } finally {
       setLoading(false);
     }
-  }, [
-    getStudents,
-    getActivities,
-    getExams,
-  ]);
+  }, [getStudents, getActivities, getExams]);
 
-  // --------------------------------
+  // =================================
   // LOAD DATA WHEN APP STARTS
-  // --------------------------------
+  // =================================
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
-  // --------------------------------
+  // =================================
   // ACTIVITY POINT CALCULATION
-  // --------------------------------
+  // =================================
 
   const getPoints = (studentId = "", period = "") => {
     return data.activities
@@ -185,9 +197,9 @@ export default function Dashboard({ components, api }) {
       );
   };
 
-  // --------------------------------
+  // =================================
   // EXAM AVERAGE CALCULATION
-  // --------------------------------
+  // =================================
 
   const getExamAverage = (studentId = "") => {
     const examList = data.exams.filter((exam) => {
@@ -376,22 +388,19 @@ export default function Dashboard({ components, api }) {
     }));
   };
 
-  // =================================
+ // =================================
   // ALL ACTIONS
   // =================================
 
   const actions = {
-    // Student actions
     addStudent,
     updateStudent,
     deleteStudent: removeStudent,
 
-    // Activity actions
     addActivity,
     updateActivity,
     deleteActivity: removeActivity,
 
-    // Exam actions
     addExam,
     updateExam,
     deleteExam: removeExam,
@@ -428,13 +437,51 @@ export default function Dashboard({ components, api }) {
   // =================================
 
   return (
-    <div className="min-h-screen bg-slate-50 md:flex">
-      <Sidebar page={page} setPage={setPage} />
+    <div className="min-h-screen bg-slate-50">
 
-      <main className="min-w-0 flex-1">
-        <Header title={titles[page]} />
+      {/* SIDEBAR */}
+
+      <Sidebar
+        page={page}
+        setPage={setPage}
+        isOpen={isSidebarOpen}
+        toggleSidebar={toggleSidebar}
+      />
+
+      {/* MAIN CONTENT */}
+
+      <main
+        className={`min-h-screen min-w-0 transition-all duration-300 ${
+          isSidebarOpen ? "md:ml-64" : "md:ml-20"
+        }`}
+      >
+
+        {/* HEADER */}
+
+        <div className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-slate-200 bg-white px-4 md:px-8">
+
+          {/* OPEN SIDEBAR BUTTON */}
+
+          <button
+            onClick={toggleSidebar}
+            className="rounded-lg p-2 text-[#173B32] transition hover:bg-slate-100"
+            title="Open / Close Sidebar"
+          >
+            <Menu size={23} />
+          </button>
+
+          {/* EXISTING HEADER */}
+
+          <div className="min-w-0 flex-1">
+            <Header title={titles[page]} />
+          </div>
+
+        </div>
+
+        {/* PAGE CONTENT */}
 
         <div className="p-4 md:p-8">
+
           {/* LOADING */}
 
           {loading && (
@@ -461,7 +508,10 @@ export default function Dashboard({ components, api }) {
           {/* OVERVIEW */}
 
           {page === "overview" && (
-            <Overview {...shared} setPage={setPage} />
+            <Overview
+              {...shared}
+              setPage={setPage}
+            />
           )}
 
           {/* STUDENTS */}
@@ -492,9 +542,12 @@ export default function Dashboard({ components, api }) {
             <Reports {...shared} />
           )}
 
+          {/* FOOTER */}
+
           <footer className="mt-8 text-center text-xs text-slate-400">
             Campus LMS · Student Performance Management
           </footer>
+
         </div>
       </main>
     </div>
