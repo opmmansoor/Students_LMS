@@ -110,7 +110,7 @@ export const registerUser = async (req, res) => {
   }
 };
 
-// ================= LOGIN =================
+// ==== LOGIN ======
 
 export const loginUser = async (req, res) => {
   try {
