@@ -1,3 +1,4 @@
+
 import { useMemo, useState } from "react";
 import { Plus, Search, Users } from "lucide-react";
 
@@ -26,32 +27,41 @@ export default function Activities({
 
   const selectedMonth = monthFilter || currentMonth;
 
+  // GET AVAILABLE CLASSES
   const classes = useMemo(
     () =>
-      [...new Set(
-        data.students
-          .map((student) => student.className || student.class)
-          .filter(Boolean),
-      )].sort(),
-    [data.students],
+      [
+        ...new Set(
+          data.students
+            .map((student) => student.className || student.class)
+            .filter(Boolean)
+        ),
+      ].sort(),
+    [data.students]
   );
 
+  // GET AVAILABLE CATEGORIES
   const categories = useMemo(
     () =>
-      [...new Set(
-        data.activities.map((activity) => activity.category).filter(Boolean),
-      )].sort(),
-    [data.activities],
+      [
+        ...new Set(
+          data.activities
+            .map((activity) => activity.category)
+            .filter(Boolean)
+        ),
+      ].sort(),
+    [data.activities]
   );
 
   // ACTIVITY HISTORY SEARCH, FILTER AND SORT
   const filtered = useMemo(() => {
     const result = data.activities.filter((activity) => {
       const student = data.students.find(
-        (item) => String(item.id) === String(activity.studentId),
+        (item) => String(item.id) === String(activity.studentId)
       );
 
-      const studentClass = student?.className || student?.class || "";
+      const studentClass =
+        student?.className || student?.class || "";
 
       const term =
         `${student?.name || ""} ${activity.category || ""} ${activity.description || ""} ${activity.teacher || ""}`.toLowerCase();
@@ -80,14 +90,15 @@ export default function Activities({
 
         case "student": {
           const studentA = data.students.find(
-            (s) => String(s.id) === String(a.studentId),
+            (s) => String(s.id) === String(a.studentId)
           );
+
           const studentB = data.students.find(
-            (s) => String(s.id) === String(b.studentId),
+            (s) => String(s.id) === String(b.studentId)
           );
 
           return (studentA?.name || "").localeCompare(
-            studentB?.name || "",
+            studentB?.name || ""
           );
         }
 
@@ -107,25 +118,59 @@ export default function Activities({
     sortBy,
   ]);
 
-  // SAVE NORMAL ACTIVITY
+  // SAVE OR UPDATE NORMAL SINGLE ACTIVITY
   const save = async (activity) => {
     if (selectedActivity) {
       await actions.updateActivity({
         ...activity,
-        id: selectedActivity.id,
+        id: selectedActivity.id || selectedActivity._id,
       });
     } else {
       await actions.addActivity(activity);
     }
   };
 
-  // SAVE CLASS-WISE ACTIVITIES
+  // SAVE OR UPDATE CLASS-WISE ACTIVITIES
   const saveBatch = async (records) => {
-    await Promise.all(
-      records.map((record) => actions.addActivity(record)),
-    );
+    if (!Array.isArray(records) || records.length === 0) {
+      throw new Error("No activity records submitted.");
+    }
+
+    const operations = records.map(async (record) => {
+      // Find an existing record for the same student,
+      // date and activity category.
+      const existingActivity = data.activities.find(
+        (activity) =>
+          String(activity.studentId) === String(record.studentId) &&
+          String(activity.date).slice(0, 10) ===
+            String(record.date).slice(0, 10) &&
+          String(activity.category).toLowerCase() ===
+            String(record.category).toLowerCase()
+      );
+
+      if (existingActivity) {
+        // UPDATE EXISTING RECORD
+        const id = existingActivity.id || existingActivity._id;
+
+        if (!id) {
+          throw new Error("Existing activity ID is missing.");
+        }
+
+        return actions.updateActivity({
+          ...existingActivity,
+          ...record,
+          id,
+        });
+      }
+
+      // CREATE A NEW RECORD
+      return actions.addActivity(record);
+    });
+
+    await Promise.all(operations);
   };
 
+  // CLOSE NORMAL ACTIVITY FORM
   const closeForm = () => {
     setShowForm(false);
     setSelectedActivity(null);
@@ -142,6 +187,7 @@ export default function Activities({
     }
   };
 
+  // CLEAR FILTERS
   const resetFilters = () => {
     setSearch("");
     setClassFilter("");
@@ -162,6 +208,7 @@ export default function Activities({
           <h1 className="text-2xl font-bold text-slate-800">
             Daily Activity Register
           </h1>
+
           <p className="mt-1 text-sm text-slate-500">
             Monitor student behaviour and daily performance.
           </p>
@@ -203,6 +250,7 @@ export default function Activities({
       {showBatchModal && (
         <BatchActivityModal
           students={data.students}
+          activities={data.activities}
           onSave={saveBatch}
           onClose={() => setShowBatchModal(false)}
         />
@@ -214,6 +262,7 @@ export default function Activities({
           <p className="text-sm text-slate-500">
             Daily Activity Points
           </p>
+
           <h2 className="mt-2 text-3xl font-bold text-[#176B55]">
             {getPoints("", dateFilter || today)}
           </h2>
@@ -223,6 +272,7 @@ export default function Activities({
           <p className="text-sm text-slate-500">
             Monthly Activity Points
           </p>
+
           <h2 className="mt-2 text-3xl font-bold text-emerald-700">
             {getPoints("", selectedMonth)}
           </h2>
@@ -242,6 +292,7 @@ export default function Activities({
           <h2 className="text-lg font-bold text-slate-800">
             Activity History
           </h2>
+
           <p className="mt-1 text-sm text-slate-500">
             Search, filter and sort activity records.
           </p>
@@ -251,6 +302,7 @@ export default function Activities({
         <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div className="flex items-center gap-2 rounded-lg border px-3">
             <Search size={17} className="text-slate-400" />
+
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -265,6 +317,7 @@ export default function Activities({
             className={inputClass}
           >
             <option value="">All Classes</option>
+
             {classes.map((item) => (
               <option key={item} value={item}>
                 {item}
@@ -278,6 +331,7 @@ export default function Activities({
             className={inputClass}
           >
             <option value="">All Categories</option>
+
             {categories.map((category) => (
               <option key={category} value={category}>
                 {category}
