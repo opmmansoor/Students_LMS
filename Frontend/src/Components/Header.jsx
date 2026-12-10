@@ -1,4 +1,5 @@
-
+import Swal from "sweetalert2";
+import "sweetalert2/dist/sweetalert2.min.css";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { UserRound, LogOut, ChevronDown } from "lucide-react";
@@ -16,12 +17,35 @@ export default function Header() {
   const username = user?.username || "User";
 
   // Logout
-  const handleLogout = () => {
+  const handleLogout = async () => {
+  const result = await Swal.fire({
+    title: "Are you sure?",
+    text: "You will be logged out of your account.",
+    icon: "warning",
+    showCancelButton: true,
+    confirmButtonColor: "#15803d",
+    cancelButtonColor: "#6b7280",
+    confirmButtonText: "Yes, Logout",
+    cancelButtonText: "Cancel",
+    reverseButtons: true,
+  });
+
+  if (result.isConfirmed) {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
 
+    await Swal.fire({
+      title: "Logged Out!",
+      text: "You have successfully logged out.",
+      icon: "success",
+      confirmButtonColor: "#15803d",
+      timer: 1500,
+      showConfirmButton: false,
+    });
+
     navigate("/login", { replace: true });
-  };
+  }
+};
 
   return (
     <header className="flex items-center justify-between bg-white px-6 py-4 shadow-sm">
