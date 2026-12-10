@@ -1,32 +1,92 @@
-import { Bell, CalendarDays } from "lucide-react";
 
-export default function Header({ title }) {
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { UserRound, LogOut, ChevronDown } from "lucide-react";
+
+export default function Header() {
+  const navigate = useNavigate();
+
+  const [showAccount, setShowAccount] = useState(false);
+
+  // Get logged-in user details
+  const user = JSON.parse(
+    localStorage.getItem("user") || "null"
+  );
+
+  const username = user?.username || "User";
+
+  // Logout
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+
+    navigate("/login", { replace: true });
+  };
+
   return (
-    <header className="flex h-[70px] items-center justify-between border-b border-slate-200 bg-white px-5 md:px-8">
-      {/* Madrasa Name */}
-      <div>
-        <h2 className="text-sm font-bold text-slate-800 sm:text-base">
-          Isha’athussunna Higher Secondary Madrasa LMS
-        </h2>
-        <p className="mt-0.5 text-xs text-slate-500">
-          Chenakkal – University
-        </p>
-      </div>
+    <header className="flex items-center justify-between bg-white px-6 py-4 shadow-sm">
 
-      {/* Right Side */}
-      <div className="flex items-center gap-4">
-        <span className="hidden items-center gap-2 text-xs text-slate-500 sm:flex">
-          <CalendarDays size={16} />
-          {new Date().toLocaleDateString("en-IN")}
-        </span>
+      {/* Header Title */}
+      <h1 className="text-lg font-semibold text-slate-800">
+        Isha'athussunna Madrasa LMS
+      </h1>
 
-        <button className="rounded-full p-2 text-slate-500 hover:bg-slate-100">
-          <Bell size={19} />
+      {/* User Account */}
+      <div className="relative">
+
+        <button
+          type="button"
+          onClick={() => setShowAccount((prev) => !prev)}
+          className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-slate-100"
+        >
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#176B55] text-white">
+            <UserRound size={19} />
+          </div>
+
+          <div className="hidden text-left sm:block">
+            <p className="text-sm font-semibold text-slate-800">
+              {username}
+            </p>
+
+            <p className="text-xs text-slate-500">
+              {user?.role || "Staff"}
+            </p>
+          </div>
+
+          <ChevronDown size={17} className="text-slate-500" />
         </button>
 
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-[#176B55]">
-          AD
-        </div>
+        {/* Account Dropdown */}
+        {showAccount && (
+          <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+
+            <div className="border-b border-slate-100 px-3 pb-3">
+              <p className="text-xs text-slate-500">
+                Logged in as
+              </p>
+
+              <p className="mt-1 font-semibold text-slate-800">
+                {username}
+              </p>
+
+              <p className="mt-1 text-xs capitalize text-slate-500">
+                Role: {user?.role || "Staff"}
+              </p>
+            </div>
+
+            {/* No password display or change option */}
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="mt-3 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
+            >
+              <LogOut size={18} />
+              Logout
+            </button>
+
+          </div>
+        )}
       </div>
     </header>
   );
