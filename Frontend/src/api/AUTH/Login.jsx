@@ -1,11 +1,16 @@
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { UserRound, Lock, Eye, EyeOff } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import {
+  UserRound,
+  Lock,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 
-// Use VITE_API_URL from the frontend .env file
+// API URL from frontend .env
 const API_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api"
+  import.meta.env.VITE_API_URL || "http://localhost:6000/api"
 ).replace(/\/+$/, "");
 
 export default function Login() {
@@ -21,6 +26,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  // Handle input changes
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -37,6 +43,7 @@ export default function Login() {
     setServerError("");
   };
 
+  // Validate form
   const validateForm = () => {
     const newErrors = {};
 
@@ -53,6 +60,7 @@ export default function Login() {
     return Object.keys(newErrors).length === 0;
   };
 
+  // Login
   const handleSubmit = async (e) => {
     e.preventDefault();
     setServerError("");
@@ -73,7 +81,6 @@ export default function Login() {
         }),
       });
 
-      // Read response safely
       const responseText = await response.text();
 
       let data = {};
@@ -86,16 +93,18 @@ export default function Login() {
 
       if (!response.ok) {
         throw new Error(
-          data.message || `Login failed. Server status: ${response.status}`
+          data.message || `Login failed: ${response.status}`
         );
       }
 
-      // A successful login must return a JWT
+      // Check JWT token
       if (!data.token) {
-        throw new Error("Login response did not include an authentication token.");
+        throw new Error(
+          "Authentication token was not received from the server."
+        );
       }
 
-      // Save authentication details
+      // Save login information
       localStorage.setItem("token", data.token);
 
       if (data.user) {
@@ -108,14 +117,15 @@ export default function Login() {
         password: "",
       });
 
-      // Go to dashboard
+      // Navigate to dashboard
       navigate("/", { replace: true });
+
     } catch (error) {
       console.error("Login error:", error);
 
       if (error instanceof TypeError) {
         setServerError(
-          "Cannot connect to the server. Check that your backend is running and the API URL and CORS settings are correct."
+          "Cannot connect to the server. Please check your backend and API URL."
         );
       } else {
         setServerError(
@@ -127,6 +137,7 @@ export default function Login() {
     }
   };
 
+  // Input styles
   const inputClass = (field) =>
     `w-full rounded-lg border bg-white py-3 pl-10 pr-11 text-sm text-slate-800 outline-none transition ${
       errors[field]
@@ -159,6 +170,7 @@ export default function Login() {
 
         {/* Login Card */}
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-lg sm:p-8">
+
           <div className="mb-6">
             <h2 className="text-xl font-bold text-slate-800">
               Welcome Back
@@ -181,6 +193,7 @@ export default function Login() {
             className="space-y-5"
             noValidate
           >
+
             {/* Username */}
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-700">
@@ -235,7 +248,9 @@ export default function Login() {
 
                 <button
                   type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
+                  onClick={() =>
+                    setShowPassword((prev) => !prev)
+                  }
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
                   aria-label={
                     showPassword ? "Hide password" : "Show password"
@@ -266,20 +281,23 @@ export default function Login() {
             </button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-slate-600">
-            Don't have an account?{" "}
-            <Link
-              to="/register"
-              className="font-semibold text-[#176B55] hover:underline"
-            >
-              Register
-            </Link>
-          </p>
+          {/* Restricted Access Message */}
+          <div className="mt-6 rounded-lg bg-slate-50 px-4 py-3 text-center">
+            <p className="text-xs text-slate-500">
+              This LMS is restricted to authorized users only.
+            </p>
+
+            <p className="mt-1 text-xs font-medium text-[#176B55]">
+              Contact the administrator for login credentials.
+            </p>
+          </div>
         </div>
 
+        {/* Footer */}
         <p className="mt-5 text-center text-xs text-slate-400">
           © {new Date().getFullYear()} Isha’athussunna Madrasa LMS
         </p>
+
       </div>
     </div>
   );

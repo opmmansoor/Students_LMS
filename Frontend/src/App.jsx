@@ -2,7 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 // AUTH IMPORTS
 import Login from "./api/AUTH/Login";
-import Registration from "./api/AUTH/Registration";
+// import Registration from "./api/AUTH/Registration";
 import ProtectedRoute from "./Components/ProtectedRoute";
 
 // API IMPORTS
@@ -76,7 +76,7 @@ export default function App() {
         {/* PUBLIC ROUTES */}
         <Route path="/login" element={<Login />} />
 
-        <Route path="/register" element={<Registration />} />
+        {/* <Route path="/register" element={<Registration />} /> */}
 
         {/* PROTECTED ROUTES */}
         <Route element={<ProtectedRoute />}>
