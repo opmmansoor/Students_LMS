@@ -1,17 +1,13 @@
-
 import express from "express";
-
-import {
-  registerUser,
-  loginUser,
-} from "../controllers/authController.js";
+import { login, createUser } from "../controllers/authController.js";
+import { protect, adminOnly } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-// Registration
-router.post("/register", registerUser);
+// Public login
+router.post("/login", login);
 
-// Login
-router.post("/login", loginUser);
+// Only logged-in admins can create accounts
+router.post("/users", protect, adminOnly, createUser);
 
 export default router;

@@ -13,6 +13,8 @@ import activityRoutes from "./routes/activityRoutes.js";
 import examRoutes from "./routes/examRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 
+import { protect } from "./middleware/authMiddleware.js";
+
 import {
   notFound,
   errorHandler,

@@ -5,9 +5,9 @@ export const protect = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    if (!authHeader?.startsWith("Bearer ")) {
       return res.status(401).json({
-        message: "Not authorized. Token missing.",
+        message: "Access denied. Please login.",
       });
     }
 
@@ -17,9 +17,9 @@ export const protect = async (req, res, next) => {
 
     const user = await User.findById(decoded.id);
 
-    if (!user) {
+    if (!user || !user.isActive) {
       return res.status(401).json({
-        message: "User not found",
+        message: "Account not authorized",
       });
     }
 
@@ -31,4 +31,14 @@ export const protect = async (req, res, next) => {
       message: "Invalid or expired token",
     });
   }
+};
+
+export const adminOnly = (req, res, next) => {
+  if (req.user?.role !== "admin") {
+    return res.status(403).json({
+      message: "Admin access required",
+    });
+  }
+
+  next();
 };

@@ -2,48 +2,32 @@ import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
   {
-    name: {
-      type: String,
-      required: [true, "Name is required"],
-      trim: true,
-      minlength: 3,
-    },
-
     username: {
       type: String,
-      required: [true, "Username is required"],
+      required: true,
       unique: true,
-      lowercase: true,
       trim: true,
-      minlength: 3,
-      maxlength: 20,
-      match: /^[a-zA-Z0-9_]+$/,
-    },
-
-    email: {
-      type: String,
-      required: [true, "Email is required"],
-      unique: true,
       lowercase: true,
-      trim: true,
     },
 
     password: {
       type: String,
-      required: [true, "Password is required"],
-      minlength: 8,
+      required: true,
       select: false,
     },
 
     role: {
       type: String,
-      enum: ["admin", "teacher"],
-      default: "teacher",
+      enum: ["admin", "staff"],
+      default: "staff",
+    },
+
+    isActive: {
+      type: Boolean,
+      default: true,
     },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true },
 );
 
 const User = mongoose.model("User", userSchema);
