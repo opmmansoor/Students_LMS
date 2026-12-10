@@ -16,11 +16,18 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
   const [sortBy, setSortBy] = useState("latest");
   const [search, setSearch] = useState("");
 
-  // -----------------------------
+  // --------------------------------
   // Student Helpers
-  // -----------------------------
+  // --------------------------------
 
-  const getStudentId = (student) => String(student?.id || student?._id || "");
+  const getStudentId = (record) => {
+    const studentId =
+      typeof record?.studentId === "object"
+        ? record.studentId?._id || record.studentId?.id
+        : record?.studentId;
+
+    return studentId ? String(studentId) : "";
+  };
 
   const getStudentName = (student) =>
     student?.name ||
@@ -28,20 +35,74 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
     "Unknown Student";
 
   const getStudentFromExam = (exam) => {
-    if (typeof exam.studentId === "object") {
+    if (exam.studentId && typeof exam.studentId === "object") {
       return exam.studentId;
     }
 
-    const student = students.find(
-      (item) => getStudentId(item) === String(exam.studentId),
+    return (
+      students.find(
+        (item) =>
+          getStudentId({ studentId: item.id || item._id }) ===
+          getStudentId(exam),
+      ) || null
     );
-
-    return student || null;
   };
 
-  // -----------------------------
+  const getClassName = (studentId) => {
+    const student = students.find(
+      (item) => String(item.id || item._id) === String(studentId),
+    );
+
+    return student?.className || student?.class || "";
+  };
+
+  // --------------------------------
+  // Normalize Values
+  // --------------------------------
+
+  const getDate = (date) => {
+    if (!date) return "";
+
+    if (date instanceof Date) {
+      return date.toISOString().slice(0, 10);
+    }
+
+    return String(date).slice(0, 10);
+  };
+
+  const normalizeText = (value) =>
+    String(value || "")
+      .trim()
+      .toLowerCase();
+
+  const getExamName = (record) =>
+    normalizeText(record?.examName || record?.exam);
+
+  const getSubject = (record) => normalizeText(record?.subject);
+
+  const getRecordClass = (record) => {
+    const studentId = getStudentId(record);
+
+    return record?.className || getClassName(studentId) || "";
+  };
+
+  // --------------------------------
+  // Duplicate Matching
+  // --------------------------------
+
+  const isSameExamRecord = (existing, incoming) => {
+    return (
+      getStudentId(existing) === getStudentId(incoming) &&
+      getRecordClass(existing) === getRecordClass(incoming) &&
+      getExamName(existing) === getExamName(incoming) &&
+      getDate(existing.date) === getDate(incoming.date) &&
+      getSubject(existing) === getSubject(incoming)
+    );
+  };
+
+  // --------------------------------
   // Class Options
-  // -----------------------------
+  // --------------------------------
 
   const classes = useMemo(
     () => [
@@ -54,9 +115,9 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
     [students],
   );
 
-  // -----------------------------
+  // --------------------------------
   // Normalize Exam Results
-  // -----------------------------
+  // --------------------------------
 
   const results = useMemo(() => {
     return exams.map((exam) => {
@@ -72,10 +133,7 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
 
         id: exam.id || exam._id,
 
-        studentId:
-          typeof exam.studentId === "object"
-            ? exam.studentId?._id || exam.studentId?.id || ""
-            : exam.studentId,
+        studentId: getStudentId(exam),
 
         studentName: exam.studentName || getStudentName(student),
 
@@ -94,10 +152,10 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
     });
   }, [students, exams]);
 
-  // -----------------------------
+  // --------------------------------
   // Group Subjects by Student,
   // Exam Type and Date
-  // -----------------------------
+  // --------------------------------
 
   const groupedResults = useMemo(() => {
     const groups = {};
@@ -105,8 +163,8 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
     results.forEach((exam) => {
       const groupKey = JSON.stringify([
         String(exam.studentId || exam.studentName),
-        exam.examName,
-        String(exam.date || "").slice(0, 10),
+        normalizeText(exam.examName),
+        getDate(exam.date),
       ]);
 
       if (!groups[groupKey]) {
@@ -115,15 +173,13 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
           studentName: exam.studentName,
           className: exam.className,
           examName: exam.examName,
-          date: String(exam.date || "").slice(0, 10),
+          date: getDate(exam.date),
           subjectMarks: {},
           records: [],
         };
       }
 
-      const subjectKey = String(exam.subject || "")
-        .trim()
-        .toLowerCase();
+      const subjectKey = normalizeText(exam.subject);
 
       groups[groupKey].subjectMarks[subjectKey] = exam;
       groups[groupKey].records.push(exam);
@@ -154,9 +210,9 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
     });
   }, [results]);
 
-  // -----------------------------
+  // --------------------------------
   // Filter Options
-  // -----------------------------
+  // --------------------------------
 
   const subjects = useMemo(
     () => [
@@ -170,9 +226,9 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
     [results],
   );
 
-  // -----------------------------
+  // --------------------------------
   // Search, Filter and Sort
-  // -----------------------------
+  // --------------------------------
 
   const filteredGroups = useMemo(() => {
     const filtered = groupedResults.filter((group) => {
@@ -181,8 +237,6 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
 
       const matchesExam = examFilter === "All" || group.examName === examFilter;
 
-      // Filter groups containing the selected subject,
-      // but retain all subjects in those groups.
       const matchesSubject =
         subjectFilter === "All" ||
         group.records.some((exam) => exam.subject === subjectFilter);
@@ -221,16 +275,14 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
     });
   }, [groupedResults, classFilter, examFilter, subjectFilter, search, sortBy]);
 
-  // Flatten filtered groups for the table.
-  // All subjects belonging to matching groups are retained.
   const filteredResults = useMemo(
     () => filteredGroups.flatMap((group) => group.records),
     [filteredGroups],
   );
 
-  // -----------------------------
+  // --------------------------------
   // Summary Cards
-  // -----------------------------
+  // --------------------------------
 
   const averagePercentage =
     filteredGroups.length > 0
@@ -246,9 +298,9 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
     (group) => group.status === "Fail",
   ).length;
 
-  // -----------------------------
+  // --------------------------------
   // Form Controls
-  // -----------------------------
+  // --------------------------------
 
   const closeForm = () => {
     setShowForm(false);
@@ -260,13 +312,61 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
     setShowForm(true);
   };
 
-  // -----------------------------
+  // --------------------------------
   // Save Exam
-  // -----------------------------
+  // --------------------------------
 
   const handleSave = async (examRecords) => {
     try {
       const records = Array.isArray(examRecords) ? examRecords : [examRecords];
+
+      if (records.length === 0) {
+        throw new Error("Please enter at least one subject.");
+      }
+
+      // Validate required fields
+      for (const record of records) {
+        if (
+          !getStudentId(record) ||
+          !getExamName(record) ||
+          !getDate(record.date) ||
+          !getSubject(record) ||
+          record.marks === "" ||
+          record.marks === undefined ||
+          record.total === "" ||
+          record.total === undefined
+        ) {
+          throw new Error("Please complete all required exam fields.");
+        }
+
+        const marks = Number(record.marks);
+        const total = Number(record.total);
+
+        if (
+          !Number.isFinite(marks) ||
+          !Number.isFinite(total) ||
+          total <= 0 ||
+          marks < 0 ||
+          marks > total
+        ) {
+          throw new Error("Marks must be between 0 and the total marks.");
+        }
+      }
+
+      // Prevent duplicate subjects inside the same form
+      const submittedKeys = records.map((record) =>
+        JSON.stringify([
+          getStudentId(record),
+          getRecordClass(record),
+          getExamName(record),
+          getDate(record.date),
+          getSubject(record),
+        ]),
+      );
+
+      if (new Set(submittedKeys).size !== submittedKeys.length) {
+        throw new Error("The same subject has been added more than once.");
+      }
 
       const existingRecords = Array.isArray(selectedExam)
         ? selectedExam
@@ -274,25 +374,55 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
           ? [selectedExam]
           : [];
 
+      const existingIds = existingRecords
+        .map((exam) => String(exam.id || exam._id || ""))
+        .filter(Boolean);
+
+      // IDs to preserve during edit
+      const preservedIds = new Set();
+
+      // --------------------------------
+      // EDIT MODE
+      // --------------------------------
+
       if (existingRecords.length > 0) {
-        // IDs of records that already exist in MongoDB
-        const existingIds = existingRecords.map((exam) =>
-          String(exam.id || exam._id),
-        );
-
-        // IDs still present in the edited form
-        const submittedIds = records
-          .filter((record) => record.id)
-          .map((record) => String(record.id));
-
-        // Update existing records and insert new subjects
         for (const record of records) {
-          if (record.id) {
+          const recordId = record.id || record._id;
+
+          // Existing subject: update it
+          if (recordId) {
             if (!actions.updateExam) {
               throw new Error("Update exam action is missing.");
             }
 
-            await actions.updateExam(record);
+            await actions.updateExam({
+              ...record,
+              id: recordId,
+            });
+
+            preservedIds.add(String(recordId));
+            continue;
+          }
+
+          // New subject: check whether it already exists
+          const duplicate = exams.find((exam) =>
+            isSameExamRecord(exam, record),
+          );
+
+          if (duplicate) {
+            const duplicateId = duplicate.id || duplicate._id;
+
+            if (!duplicateId || !actions.updateExam) {
+              throw new Error("Cannot update the existing exam record.");
+            }
+
+            await actions.updateExam({
+              ...duplicate,
+              ...record,
+              id: duplicateId,
+            });
+
+            preservedIds.add(String(duplicateId));
           } else {
             if (!actions.addExam) {
               throw new Error("Add exam action is missing.");
@@ -302,10 +432,8 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
           }
         }
 
-        // Delete old subject records removed from the form
-        const removedIds = existingIds.filter(
-          (id) => !submittedIds.includes(id),
-        );
+        // Delete only the old subjects removed from the form
+        const removedIds = existingIds.filter((id) => !preservedIds.has(id));
 
         for (const id of removedIds) {
           if (!actions.deleteExam) {
@@ -314,13 +442,37 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
 
           await actions.deleteExam(id);
         }
-      } else {
-        // Add mode: save all submitted subjects
-        if (!actions.addExam) {
-          throw new Error("Add exam action is missing.");
-        }
 
-        for (const record of records) {
+        return;
+      }
+
+      // --------------------------------
+      // ADD MODE
+      // --------------------------------
+
+      for (const record of records) {
+        const duplicate = exams.find((exam) => isSameExamRecord(exam, record));
+
+        if (duplicate) {
+          const duplicateId = duplicate.id || duplicate._id;
+
+          if (!duplicateId || !actions.updateExam) {
+            throw new Error("Cannot update the existing exam record.");
+          }
+
+          // Same student + class + exam + date + subject:
+          // Update existing marks
+          await actions.updateExam({
+            ...duplicate,
+            ...record,
+            id: duplicateId,
+          });
+        } else {
+          if (!actions.addExam) {
+            throw new Error("Add exam action is missing.");
+          }
+
+          // No matching record: create a new subject result
           await actions.addExam(record);
         }
       }
@@ -330,9 +482,9 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
     }
   };
 
-  // -----------------------------
+  // --------------------------------
   // Delete Exam
-  // -----------------------------
+  // --------------------------------
 
   const handleDelete = async (ids) => {
     try {
@@ -343,9 +495,9 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
     }
   };
 
-  // -----------------------------
+  // --------------------------------
   // Reset Filters
-  // -----------------------------
+  // --------------------------------
 
   const resetFilters = () => {
     setClassFilter("All");
@@ -354,6 +506,10 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
     setSortBy("latest");
     setSearch("");
   };
+
+  // --------------------------------
+  // UI
+  // --------------------------------
 
   return (
     <div className="space-y-6">
@@ -386,6 +542,7 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
       {showForm && (
         <ExamForm
           students={students}
+          exams={exams}
           selectedExam={selectedExam}
           onSave={handleSave}
           onClose={closeForm}
@@ -432,7 +589,6 @@ export default function Exams({ students = [], exams = [], actions = {} }) {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <SlidersHorizontal size={18} />
-
             <h3 className="font-semibold">Filter & Sort Results</h3>
           </div>
 

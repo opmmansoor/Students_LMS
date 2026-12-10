@@ -3,6 +3,10 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import SubjectMarkFields from "./SubjectMarkFields";
 
+// --------------------------------
+// Date Helpers
+// --------------------------------
+
 const getToday = () => {
   const date = new Date();
   const offset = date.getTimezoneOffset();
@@ -11,6 +15,35 @@ const getToday = () => {
     .toISOString()
     .slice(0, 10);
 };
+
+const formatDate = (value) => {
+  if (!value) return "";
+
+  if (value instanceof Date) {
+    const year = value.getFullYear();
+    const month = String(value.getMonth() + 1).padStart(2, "0");
+    const day = String(value.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  }
+
+  return String(value).slice(0, 10);
+};
+
+const getStudentId = (studentId) => {
+  if (typeof studentId === "object" && studentId !== null) {
+    return String(studentId._id || studentId.id || "");
+  }
+
+  return String(studentId || "");
+};
+
+const normalizeText = (value) =>
+  String(value || "").trim().toLowerCase();
+
+// --------------------------------
+// Initial Form Data
+// --------------------------------
 
 const initialForm = () => ({
   studentId: "",
@@ -27,8 +60,13 @@ const initialSubjects = () => [
   },
 ];
 
+// --------------------------------
+// Exam Form Component
+// --------------------------------
+
 export default function ExamForm({
   students = [],
+  exams = [],
   selectedExam = null,
   onSave,
   onClose,
@@ -37,51 +75,123 @@ export default function ExamForm({
   const [subjects, setSubjects] = useState(initialSubjects);
   const [saving, setSaving] = useState(false);
 
-  // Convert selectedExam to an array.
-  // Edit mode receives all submitted subject records.
   const selectedRecords = Array.isArray(selectedExam)
     ? selectedExam
     : selectedExam
       ? [selectedExam]
       : [];
 
+  const isEditing = selectedRecords.length > 0;
+
+  // --------------------------------
+  // 1. Load Existing Data in EDIT Mode
+  // --------------------------------
+
   useEffect(() => {
-    if (selectedRecords.length > 0) {
-      const firstExam = selectedRecords[0];
-
-      const studentId =
-        typeof firstExam.studentId === "object"
-          ? firstExam.studentId?._id ||
-            firstExam.studentId?.id ||
-            ""
-          : firstExam.studentId || "";
-
-      setForm({
-        studentId: String(studentId),
-        examName:
-          firstExam.examName ||
-          firstExam.exam ||
-          "Monthly Test-1",
-        date: firstExam.date
-          ? String(firstExam.date).slice(0, 10)
-          : getToday(),
-        remark: firstExam.remark || "",
-      });
-
-      // Load every previously submitted subject
-      setSubjects(
-        selectedRecords.map((exam) => ({
-          id: exam.id || exam._id,
-          subject: exam.subject || "",
-          marks: exam.marks ?? "",
-          total: exam.total ?? 100,
-        }))
-      );
-    } else {
+    if (selectedRecords.length === 0) {
       setForm(initialForm());
       setSubjects(initialSubjects());
+      return;
     }
+
+    const firstExam = selectedRecords[0];
+
+    setForm({
+      studentId: getStudentId(firstExam.studentId),
+      examName:
+        firstExam.examName ||
+        firstExam.exam ||
+        "Monthly Test-1",
+      date: formatDate(firstExam.date) || getToday(),
+      remark: firstExam.remark || "",
+    });
+
+    const existingSubjects = selectedRecords.map((exam) => ({
+      id: exam.id || exam._id,
+      subject: exam.subject || "",
+      marks: exam.marks ?? "",
+      total: exam.total ?? 100,
+    }));
+
+    setSubjects(existingSubjects);
   }, [selectedExam]);
+
+  // --------------------------------
+  // 2. AUTO-LOAD EXISTING RESULTS
+  //    IN ADD MODE
+  // --------------------------------
+
+  useEffect(() => {
+    if (isEditing) return;
+
+    const { studentId, examName, date } = form;
+
+    // Wait until all three fields are available
+    if (!studentId || !examName.trim() || !date) {
+      setSubjects(initialSubjects());
+
+      setForm((prev) => ({
+        ...prev,
+        remark: "",
+      }));
+
+      return;
+    }
+
+    // Find records matching:
+    // Student + Exam Type + Exam Date
+    const existingRecords = exams.filter((exam) => {
+      const sameStudent =
+        getStudentId(exam.studentId) === String(studentId);
+
+      const existingExamName = normalizeText(
+        exam.examName || exam.exam
+      );
+
+      const sameExam =
+        existingExamName === normalizeText(examName);
+
+      const sameDate =
+        formatDate(exam.date) === date;
+
+      return sameStudent && sameExam && sameDate;
+    });
+
+    if (existingRecords.length > 0) {
+      // Load all existing subject records
+      const existingSubjects = existingRecords.map((exam) => ({
+        id: exam.id || exam._id,
+        subject: exam.subject || "",
+        marks: exam.marks ?? "",
+        total: exam.total ?? 100,
+      }));
+
+      setSubjects(existingSubjects);
+
+      setForm((prev) => ({
+        ...prev,
+        remark: existingRecords[0].remark || "",
+      }));
+    } else {
+      // No matching exam found
+      setSubjects(initialSubjects());
+
+      setForm((prev) => ({
+        ...prev,
+        remark: "",
+      }));
+    }
+  }, [
+    form.studentId,
+    form.examName,
+    form.date,
+    exams,
+    isEditing,
+  ]);
+
+  // --------------------------------
+  // 3. Handle Form Changes
+  // --------------------------------
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -91,6 +201,10 @@ export default function ExamForm({
       [name]: value,
     }));
   };
+
+  // --------------------------------
+  // 4. Submit Form
+  // --------------------------------
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -110,8 +224,9 @@ export default function ExamForm({
       return;
     }
 
+    // Validate unique subject names
     const subjectNames = subjects.map((item) =>
-      item.subject.trim().toLowerCase()
+      normalizeText(item.subject)
     );
 
     if (
@@ -122,6 +237,7 @@ export default function ExamForm({
       return;
     }
 
+    // Validate marks
     const invalidMarks = subjects.some((item) => {
       const marks = Number(item.marks);
       const total = Number(item.total);
@@ -142,23 +258,22 @@ export default function ExamForm({
       return;
     }
 
-    // Each subject is stored as an individual exam record.
-    // Existing records keep their IDs.
+    // Prepare subject records
     const examRecords = subjects.map((item) => ({
       ...(item.id ? { id: item.id } : {}),
+
       studentId: form.studentId,
       examName: form.examName.trim(),
       subject: item.subject.trim(),
       date: form.date,
       marks: Number(item.marks),
       total: Number(item.total),
-      remark: form.remark,
+      remark: form.remark.trim(),
     }));
 
     try {
       setSaving(true);
 
-      // Parent handles update, add and removed subject records.
       await onSave(examRecords);
 
       onClose();
@@ -175,13 +290,18 @@ export default function ExamForm({
     }
   };
 
+  // --------------------------------
+  // 5. Input Styling
+  // --------------------------------
+
   const inputClass =
     "w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 
-  const isEditing = selectedRecords.length > 0;
+  // --------------------------------
+  // 6. UI
+  // --------------------------------
 
   return (
-    // Modal backdrop
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6"
       onMouseDown={(e) => {
@@ -190,9 +310,9 @@ export default function ExamForm({
         }
       }}
     >
-      {/* Modal */}
       <section className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-        {/* Modal Header */}
+
+        {/* Header */}
         <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-white px-5 py-4">
           <div>
             <h2 className="text-lg font-bold text-slate-800">
@@ -203,7 +323,7 @@ export default function ExamForm({
 
             <p className="mt-1 text-xs text-slate-500">
               {isEditing
-                ? "Update the submitted subjects and marks."
+                ? "Update the existing examination marks."
                 : "Enter student examination marks."}
             </p>
           </div>
@@ -225,8 +345,10 @@ export default function ExamForm({
           </p>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-5 p-5">
+
             {/* Student and Exam Details */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
               {/* Student */}
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-700">
@@ -253,7 +375,7 @@ export default function ExamForm({
                       }`.trim();
 
                     return (
-                      <option key={id} value={id}>
+                      <option key={id} value={String(id)}>
                         {name || "Unnamed Student"}
                       </option>
                     );
@@ -304,7 +426,7 @@ export default function ExamForm({
               </div>
             </div>
 
-            {/* Submitted Subject Fields */}
+            {/* Subject Marks */}
             <div className="rounded-xl border border-slate-200 p-4">
               <div className="mb-4">
                 <h3 className="font-semibold text-slate-800">
@@ -313,8 +435,8 @@ export default function ExamForm({
 
                 <p className="mt-1 text-xs text-slate-500">
                   {isEditing
-                    ? "Previously submitted subjects are loaded below. You can edit, remove or add subjects."
-                    : "Add the subjects and marks for this examination."}
+                    ? "Existing subjects and marks are loaded automatically."
+                    : "Existing subjects and marks will load when the student, exam type and date match."}
                 </p>
               </div>
 
@@ -325,7 +447,7 @@ export default function ExamForm({
               />
             </div>
 
-            {/* Remarks */}
+            {/* Teacher Remarks */}
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-700">
                 Teacher Remarks
@@ -340,7 +462,7 @@ export default function ExamForm({
               />
             </div>
 
-            {/* Footer Buttons */}
+            {/* Footer */}
             <div className="flex justify-end gap-3 border-t pt-4">
               <button
                 type="button"
