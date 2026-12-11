@@ -22,7 +22,27 @@ import {
 
 // Load environment variables first
 dotenv.config();
+console.log("MongoDB URI exists:", Boolean(process.env.MONGODB_URI));
 
+console.log(
+  "MongoDB URI prefix:",
+  process.env.MONGODB_URI?.slice(0, 20)
+);
+const uri = process.env.MONGODB_URI || "";
+
+try {
+  const parsed = new URL(uri);
+
+  console.log("MongoDB URI validation:", {
+    protocol: parsed.protocol,
+    hostname: parsed.hostname,
+    database: parsed.pathname,
+    hasUsername: Boolean(parsed.username),
+    hasPassword: Boolean(parsed.password),
+  });
+} catch (error) {
+  console.log("MongoDB URI format error:", error.message);
+}
 if (!process.env.JWT_SECRET) {
   throw new Error("JWT_SECRET is missing from Backend/.env");
 }
