@@ -1,11 +1,15 @@
+
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
-// AUTH IMPORTS
+// AUTH
 import Login from "./api/AUTH/Login";
-// import Registration from "./api/AUTH/Registration";
 import ProtectedRoute from "./Components/ProtectedRoute";
 
-// API IMPORTS
+// ADMIN
+import AdminRoute from "./Admin/components/AdminRoute";
+import AdminDashboard from "./Admin/Pages/AdminDashBoard";
+
+// API
 import {
   getStudents,
   createStudent,
@@ -27,7 +31,7 @@ import {
   deleteExam as deleteExamApi,
 } from "./api/examApi";
 
-// COMPONENT IMPORTS
+// COMPONENTS
 import Sidebar from "./Components/Sidebar";
 import Header from "./Components/Header";
 import Overview from "./Components/Overview";
@@ -35,12 +39,9 @@ import StudentsList from "./Components/StudentsList";
 import Activities from "./Components/Activities";
 import Exams from "./Components/Exams/Exams";
 import Reports from "./Components/Reports";
-
-// DASHBOARD
 import Dashboard from "./Components/Dashboard";
 
 export default function App() {
-  // Dashboard props
   const dashboardProps = {
     components: {
       Sidebar,
@@ -73,20 +74,28 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* PUBLIC ROUTES */}
+        {/* PUBLIC */}
         <Route path="/login" element={<Login />} />
 
-        {/* <Route path="/register" element={<Registration />} /> */}
-
-        {/* PROTECTED ROUTES */}
+        {/* AUTHENTICATED USERS */}
         <Route element={<ProtectedRoute />}>
+          
+          {/* ADMIN ONLY */}
+          <Route element={<AdminRoute />}>
+            <Route
+              path="/admin"
+              element={<AdminDashboard />}
+            />
+          </Route>
+
+          {/* NORMAL LMS DASHBOARD */}
           <Route
             path="/*"
             element={<Dashboard {...dashboardProps} />}
           />
         </Route>
 
-        {/* FALLBACK ROUTE */}
+        {/* FALLBACK */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

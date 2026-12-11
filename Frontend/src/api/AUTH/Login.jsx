@@ -10,7 +10,7 @@ import {
 
 // API URL from frontend .env
 const API_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:6000/api"
+  import.meta.env.VITE_API_URL || "http://127.0.0.1:5001/api"
 ).replace(/\/+$/, "");
 
 export default function Login() {
@@ -91,34 +91,48 @@ export default function Login() {
         throw new Error("Server returned an invalid response.");
       }
 
+      // Handle backend errors
       if (!response.ok) {
         throw new Error(
           data.message || `Login failed: ${response.status}`
         );
       }
 
-      // Check JWT token
+      // Check token
       if (!data.token) {
         throw new Error(
           "Authentication token was not received from the server."
         );
       }
 
-      // Save login information
-      localStorage.setItem("token", data.token);
-
-      if (data.user) {
-        localStorage.setItem("user", JSON.stringify(data.user));
+      // Check user information
+      if (!data.user || !data.user.role) {
+        throw new Error(
+          "User information was not received from the server."
+        );
       }
 
-      // Clear form
+      // Save token and user information
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data.user));
+
+      // Clear login form
       setForm({
         username: "",
         password: "",
       });
 
-      // Navigate to dashboard
-      navigate("/", { replace: true });
+      // Redirect according to user role
+      if (data.user.role === "admin") {
+        navigate("/admin", { replace: true });
+      } else if (data.user.role === "staff") {
+        navigate("/", { replace: true });
+      } else {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+
+        throw new Error("Invalid user role. Please contact the administrator.");
+      }
 
     } catch (error) {
       console.error("Login error:", error);
