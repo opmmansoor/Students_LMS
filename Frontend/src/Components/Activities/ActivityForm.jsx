@@ -6,12 +6,13 @@ const categories = [
   "Discipline",
   "Respect and attitude",
   "Homework completion",
-  "Attendance / punctuality",
+  "punctuality",
   "Leadership",
   "Qirath",
   "Helping others",
   "Swalath",
   "Niskaram",
+  "Assignment",
   "Other",
 ];
 
@@ -27,7 +28,7 @@ const initialForm = () => ({
 });
 
 export default function ActivityForm({
-  students,
+  students = [],
   selectedActivity,
   onSave,
   onClose,
@@ -37,7 +38,15 @@ export default function ActivityForm({
   useEffect(() => {
     setForm(
       selectedActivity
-        ? { ...selectedActivity }
+        ? {
+            ...initialForm(),
+            ...selectedActivity,
+            studentId:
+              selectedActivity.studentId?._id ||
+              selectedActivity.studentId?.id ||
+              selectedActivity.studentId ||
+              "",
+          }
         : initialForm()
     );
   }, [selectedActivity]);
@@ -54,28 +63,42 @@ export default function ActivityForm({
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!form.studentId || !form.description.trim()) {
+    const points = Number(form.points);
+
+    if (
+      !form.studentId ||
+      !form.description.trim() ||
+      form.points === "" ||
+      !Number.isFinite(points)
+    ) {
+      alert("Please enter valid activity details and points.");
       return;
     }
 
     try {
       await onSave({
         ...form,
-        points: Number(form.points),
+        points,
         description: form.description.trim(),
       });
+
       onClose();
     } catch (error) {
-      alert(error.response?.data?.message || error.message || "Unable to save activity");
+      alert(
+        error.response?.data?.message ||
+          error.message ||
+          "Unable to save activity"
+      );
     }
   };
 
   const inputClass =
     "w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500";
 
+  const isNegative = Number(form.points) < 0;
+
   return (
     <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-
       <h2 className="mb-5 text-lg font-bold text-slate-800">
         {selectedActivity ? "Edit Activity" : "Record Daily Activity"}
       </h2>
@@ -89,7 +112,6 @@ export default function ActivityForm({
           onSubmit={handleSubmit}
           className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
-
           <div>
             <label className="form-label">Student *</label>
 
@@ -133,7 +155,7 @@ export default function ActivityForm({
               className={inputClass}
             >
               {categories.map((category) => (
-                <option key={category}>
+                <option key={category} value={category}>
                   {category}
                 </option>
               ))}
@@ -155,9 +177,10 @@ export default function ActivityForm({
             />
           </div>
 
+          {/* Activity Points */}
           <div>
             <label className="form-label">
-              Points (+ or -)
+              Activity Points (+ / -)
             </label>
 
             <input
@@ -165,12 +188,24 @@ export default function ActivityForm({
               name="points"
               value={form.points}
               onChange={handleChange}
+              step="1"
               required
-              className={inputClass}
+              placeholder="Example: 5 or -3"
+              className={`${inputClass} ${
+                isNegative
+                  ? "border-red-300 text-red-600 focus:border-red-500"
+                  : "focus:border-green-500"
+              }`}
             />
 
-            <p className="mt-1 text-xs text-slate-400">
-              Example: +5 or -3
+            <p
+              className={`mt-1 text-xs font-medium ${
+                isNegative ? "text-red-500" : "text-green-600"
+              }`}
+            >
+              {isNegative
+                ? `${form.points} points will be deducted`
+                : `+${form.points || 0} points will be added`}
             </p>
           </div>
 
@@ -199,7 +234,6 @@ export default function ActivityForm({
           </div>
 
           <div className="flex justify-end gap-3 sm:col-span-2 lg:col-span-3">
-
             <button
               type="button"
               onClick={onClose}
@@ -214,9 +248,7 @@ export default function ActivityForm({
             >
               {selectedActivity ? "Update Activity" : "Save Activity"}
             </button>
-
           </div>
-
         </form>
       )}
     </section>

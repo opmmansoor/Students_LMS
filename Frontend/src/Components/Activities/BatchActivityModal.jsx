@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { X, Save } from "lucide-react";
 
@@ -19,9 +18,7 @@ const categories = [
 const todayString = () => {
   const date = new Date();
 
-  return new Date(
-    date.getTime() - date.getTimezoneOffset() * 60000
-  )
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
     .toISOString()
     .slice(0, 10);
 };
@@ -47,10 +44,10 @@ export default function BatchActivityModal({
         ...new Set(
           students
             .map((student) => student.className || student.class)
-            .filter(Boolean)
+            .filter(Boolean),
         ),
       ].sort(),
-    [students]
+    [students],
   );
 
   // STUDENTS IN SELECTED CLASS
@@ -58,10 +55,9 @@ export default function BatchActivityModal({
     () =>
       students.filter(
         (student) =>
-          String(student.className || student.class) ===
-          String(className)
+          String(student.className || student.class) === String(className),
       ),
-    [students, className]
+    [students, className],
   );
 
   // LOAD EXISTING RECORDS FOR DATE + CLASS + CATEGORY
@@ -78,8 +74,7 @@ export default function BatchActivityModal({
         (activity) =>
           String(activity.studentId) === String(student.id) &&
           String(activity.date).slice(0, 10) === date &&
-          String(activity.category).toLowerCase() ===
-            category.toLowerCase()
+          String(activity.category).toLowerCase() === category.toLowerCase(),
       );
 
       if (existingActivity) {
@@ -110,7 +105,7 @@ export default function BatchActivityModal({
 
   // SELECTED STUDENT COUNT
   const selectedCount = classStudents.filter(
-    (student) => studentMarks[String(student.id)]?.checked
+    (student) => studentMarks[String(student.id)]?.checked,
   ).length;
 
   // SELECT ALL STUDENTS
@@ -164,18 +159,13 @@ export default function BatchActivityModal({
     }
 
     const records = classStudents
-      .filter(
-        (student) =>
-          studentMarks[String(student.id)]?.checked
-      )
+      .filter((student) => studentMarks[String(student.id)]?.checked)
       .map((student) => ({
         studentId: student.id,
         date,
         category,
         description: description.trim() || category,
-        points: Number(
-          studentMarks[String(student.id)]?.points ?? 0
-        ),
+        points: Number(studentMarks[String(student.id)]?.points ?? 0),
         completed: true,
         teacher: teacher.trim(),
         note: "",
@@ -187,7 +177,7 @@ export default function BatchActivityModal({
     }
 
     const invalidMarks = records.some(
-      (record) => !Number.isFinite(record.points)
+      (record) => !Number.isFinite(record.points),
     );
 
     if (invalidMarks) {
@@ -384,16 +374,14 @@ export default function BatchActivityModal({
                 <tbody className="divide-y">
                   {classStudents.map((student) => {
                     const id = String(student.id);
-                    const selected = Boolean(
-                      studentMarks[id]?.checked
-                    );
+                    const selected = Boolean(studentMarks[id]?.checked);
 
                     const existingActivity = activities.find(
                       (activity) =>
                         String(activity.studentId) === id &&
                         String(activity.date).slice(0, 10) === date &&
                         String(activity.category).toLowerCase() ===
-                          category.toLowerCase()
+                          category.toLowerCase(),
                     );
 
                     return (
@@ -422,19 +410,37 @@ export default function BatchActivityModal({
                         </td>
 
                         <td className="p-3">
-                          <input
-                            type="number"
-                            min="0"
-                            step="any"
-                            disabled={!selected}
-                            value={studentMarks[id]?.points ?? 0}
-                            onChange={(e) =>
-                              updateStudent(id, {
-                                points: e.target.value,
-                              })
-                            }
-                            className="w-28 rounded-lg border px-3 py-2 disabled:bg-slate-100 disabled:text-slate-400"
-                          />
+                          <div>
+                            <input
+                              type="number"
+                              step="1"
+                              disabled={!selected}
+                              value={studentMarks[id]?.points ?? 0}
+                              onChange={(e) =>
+                                updateStudent(id, {
+                                  points: e.target.value,
+                                })
+                              }
+                              placeholder="Enter points"
+                              className={`w-28 rounded-lg border px-3 py-2 outline-none focus:ring-2 focus:ring-emerald-100 disabled:bg-slate-100 disabled:text-slate-400 ${
+                                Number(studentMarks[id]?.points) < 0
+                                  ? "border-red-300 text-red-600 focus:border-red-500"
+                                  : "border-slate-200 text-emerald-700 focus:border-emerald-600"
+                              }`}
+                            />
+
+                            <p
+                              className={`mt-1 text-[10px] ${
+                                Number(studentMarks[id]?.points) < 0
+                                  ? "text-red-500"
+                                  : "text-slate-400"
+                              }`}
+                            >
+                              {Number(studentMarks[id]?.points) < 0
+                                ? "Points will be deducted"
+                                : "Points will be added"}
+                            </p>
+                          </div>
                         </td>
 
                         <td className="p-3">
@@ -473,9 +479,7 @@ export default function BatchActivityModal({
               className="flex items-center gap-2 rounded-lg bg-[#176B55] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#125642] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Save size={16} />
-              {saving
-                ? "Saving..."
-                : `Save / Update (${selectedCount})`}
+              {saving ? "Saving..." : `Save / Update (${selectedCount})`}
             </button>
           </div>
         </form>
