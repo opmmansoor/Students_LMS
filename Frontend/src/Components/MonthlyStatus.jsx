@@ -18,19 +18,24 @@ export default function MonthlyStatus({ students = [], activities = [] }) {
   // Get available classes
   const classes = useMemo(() => {
     const uniqueClasses = [
-      ...new Set(students.map((student) => student.class).filter(Boolean)),
+      ...new Set(students.map((student) => student.className).filter(Boolean)),
     ];
 
     return ["All", ...uniqueClasses.sort()];
   }, [students]);
 
-  // // Filter students by class
+  // Filter and sort students by Student ID
   const filteredStudents = useMemo(() => {
     return students
       .filter((student) => {
         return selectedClass === "All" || student.className === selectedClass;
       })
-      .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+      .sort((a, b) =>
+        String(a.code || "").localeCompare(String(b.code || ""), undefined, {
+          numeric: true,
+          sensitivity: "base",
+        }),
+      );
   }, [students, selectedClass]);
 
   // Get activity points for a student on a particular date
@@ -173,7 +178,7 @@ export default function MonthlyStatus({ students = [], activities = [] }) {
                 </th>
 
                 <th className="sticky left-[55px] z-20 min-w-[190px] border-r border-white/10 bg-[#173B32] px-4 py-4 text-left">
-                  Student Name
+                  Student ID / Student Name
                 </th>
 
                 {Array.from({ length: daysInMonth }, (_, index) => (
@@ -193,7 +198,7 @@ export default function MonthlyStatus({ students = [], activities = [] }) {
 
             <tbody>
               {filteredStudents.map((student, index) => {
-                const studentId = student._id || student.id;
+                const studentId = student.id || student._id;
 
                 const monthlyTotal = getMonthlyPoints(studentId);
 
@@ -207,9 +212,7 @@ export default function MonthlyStatus({ students = [], activities = [] }) {
                     </td>
 
                     <td className="sticky left-[55px] z-10 border-r bg-white px-4 py-3 font-medium text-gray-800">
-                      <div>
-                        {student.firstName} {student.lastName}
-                      </div>
+                      <div>{student.name || "Unknown Student"}</div>
                       {student.admissionNumber && (
                         <p className="text-[10px] text-gray-400">
                           {student.admissionNumber}
