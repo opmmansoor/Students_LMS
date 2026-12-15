@@ -2,3 +2,13 @@ node_modules
 dist
 .env
 Backend/.env
+# Environment variables
+.env
+.env.*
+Backend/.env
+Backend/.env.*
+!.env.example
+!Backend/.env.example
+
+# Dependencies
+node_modules/

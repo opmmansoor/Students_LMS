@@ -1,3 +1,4 @@
+
 import {
   LayoutDashboard,
   Users,
@@ -6,6 +7,7 @@ import {
   ChartNoAxesColumn,
   School,
   PanelLeftClose,
+  CalendarDays,
 } from "lucide-react";
 
 const menuItems = [
@@ -13,6 +15,7 @@ const menuItems = [
   { id: "students", name: "Students", icon: Users },
   { id: "activities", name: "Daily Activities", icon: ClipboardList },
   { id: "exams", name: "Exam Marks", icon: GraduationCap },
+  { id: "monthly-status", name: "Monthly Status", icon: CalendarDays },
   { id: "reports", name: "Reports", icon: ChartNoAxesColumn },
 ];
 
@@ -93,6 +96,7 @@ export default function Sidebar({
                 key={item.id}
                 onClick={() => {
                   setPage(item.id);
+
                   // Close drawer after navigation on mobile
                   if (window.innerWidth < 768) {
                     toggleSidebar();

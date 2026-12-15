@@ -14,6 +14,7 @@ export default function Dashboard({ components, api }) {
     Activities,
     Exams,
     Reports,
+    MonthlyStatus,
   } = components;
 
   // =================================
@@ -75,11 +76,7 @@ export default function Dashboard({ components, api }) {
     id: String(item._id || item.id),
 
     studentId: item.studentId
-      ? String(
-          item.studentId._id ||
-          item.studentId.id ||
-          item.studentId
-        )
+      ? String(item.studentId._id || item.studentId.id || item.studentId)
       : "",
   });
 
@@ -98,9 +95,7 @@ export default function Dashboard({ components, api }) {
 
     code: student.code || student.admissionNumber || "",
 
-    status:
-      student.status ||
-      (student.isActive === false ? "TC" : "Active"),
+    status: student.status || (student.isActive === false ? "TC" : "Active"),
   });
 
   // =================================
@@ -110,9 +105,7 @@ export default function Dashboard({ components, api }) {
   const todayString = () => {
     const date = new Date();
 
-    return new Date(
-      date.getTime() - date.getTimezoneOffset() * 60000
-    )
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
       .toISOString()
       .slice(0, 10);
   };
@@ -126,8 +119,7 @@ export default function Dashboard({ components, api }) {
   // =================================
 
   const todayActivities = data.activities.filter(
-    (activity) =>
-      String(activity.date).slice(0, 10) === today
+    (activity) => String(activity.date).slice(0, 10) === today,
   ).length;
 
   // =================================
@@ -156,7 +148,7 @@ export default function Dashboard({ components, api }) {
       setError(
         error.response?.data?.message ||
           error.message ||
-          "Unable to load data. Check backend and MongoDB connection."
+          "Unable to load data. Check backend and MongoDB connection.",
       );
     } finally {
       setLoading(false);
@@ -179,8 +171,7 @@ export default function Dashboard({ components, api }) {
     return data.activities
       .filter((activity) => {
         const matchesStudent =
-          !studentId ||
-          String(activity.studentId) === String(studentId);
+          !studentId || String(activity.studentId) === String(studentId);
 
         const matchesPeriod =
           !period ||
@@ -190,11 +181,7 @@ export default function Dashboard({ components, api }) {
 
         return matchesStudent && matchesPeriod;
       })
-      .reduce(
-        (sum, activity) =>
-          sum + (Number(activity.points) || 0),
-        0
-      );
+      .reduce((sum, activity) => sum + (Number(activity.points) || 0), 0);
   };
 
   // =================================
@@ -204,8 +191,7 @@ export default function Dashboard({ components, api }) {
   const getExamAverage = (studentId = "") => {
     const examList = data.exams.filter((exam) => {
       const matchesStudent =
-        !studentId ||
-        String(exam.studentId) === String(studentId);
+        !studentId || String(exam.studentId) === String(studentId);
 
       const validTotal = Number(exam.total) > 0;
 
@@ -217,8 +203,7 @@ export default function Dashboard({ components, api }) {
     }
 
     const totalPercentage = examList.reduce((sum, exam) => {
-      const percentage =
-        (Number(exam.marks) / Number(exam.total)) * 100;
+      const percentage = (Number(exam.marks) / Number(exam.total)) * 100;
 
       return sum + percentage;
     }, 0);
@@ -257,9 +242,7 @@ export default function Dashboard({ components, api }) {
     setData((prev) => ({
       ...prev,
       students: prev.students.map((item) =>
-        String(item.id) === String(studentId)
-          ? updatedStudent
-          : item
+        String(item.id) === String(studentId) ? updatedStudent : item,
       ),
     }));
 
@@ -274,7 +257,7 @@ export default function Dashboard({ components, api }) {
     setData((prev) => ({
       ...prev,
       students: prev.students.filter(
-        (student) => String(student.id) !== String(id)
+        (student) => String(student.id) !== String(id),
       ),
     }));
   };
@@ -303,19 +286,14 @@ export default function Dashboard({ components, api }) {
   const updateActivity = async (activity) => {
     const activityId = activity.id || activity._id;
 
-    const response = await updateActivityApi(
-      activityId,
-      activity
-    );
+    const response = await updateActivityApi(activityId, activity);
 
     const updatedActivity = normalizeRecord(response);
 
     setData((prev) => ({
       ...prev,
       activities: prev.activities.map((item) =>
-        String(item.id) === String(activityId)
-          ? updatedActivity
-          : item
+        String(item.id) === String(activityId) ? updatedActivity : item,
       ),
     }));
 
@@ -330,7 +308,7 @@ export default function Dashboard({ components, api }) {
     setData((prev) => ({
       ...prev,
       activities: prev.activities.filter(
-        (activity) => String(activity.id) !== String(id)
+        (activity) => String(activity.id) !== String(id),
       ),
     }));
   };
@@ -366,9 +344,7 @@ export default function Dashboard({ components, api }) {
     setData((prev) => ({
       ...prev,
       exams: prev.exams.map((item) =>
-        String(item.id) === String(examId)
-          ? updatedExam
-          : item
+        String(item.id) === String(examId) ? updatedExam : item,
       ),
     }));
 
@@ -382,13 +358,11 @@ export default function Dashboard({ components, api }) {
 
     setData((prev) => ({
       ...prev,
-      exams: prev.exams.filter(
-        (exam) => String(exam.id) !== String(id)
-      ),
+      exams: prev.exams.filter((exam) => String(exam.id) !== String(id)),
     }));
   };
 
- // =================================
+  // =================================
   // ALL ACTIONS
   // =================================
 
@@ -438,7 +412,6 @@ export default function Dashboard({ components, api }) {
 
   return (
     <div className="min-h-screen bg-slate-50">
-
       {/* SIDEBAR */}
 
       <Sidebar
@@ -455,11 +428,9 @@ export default function Dashboard({ components, api }) {
           isSidebarOpen ? "md:ml-64" : "md:ml-20"
         }`}
       >
-
         {/* HEADER */}
 
         <div className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-slate-200 bg-white px-4 md:px-8">
-
           {/* OPEN SIDEBAR BUTTON */}
 
           <button
@@ -475,20 +446,14 @@ export default function Dashboard({ components, api }) {
           <div className="min-w-0 flex-1">
             <Header title={titles[page]} />
           </div>
-
         </div>
 
         {/* PAGE CONTENT */}
 
         <div className="p-4 md:p-8">
-
           {/* LOADING */}
 
-          {loading && (
-            <p className="mb-4 text-blue-600">
-              Loading LMS data...
-            </p>
-          )}
+          {loading && <p className="mb-4 text-blue-600">Loading LMS data...</p>}
 
           {/* ERROR */}
 
@@ -496,58 +461,42 @@ export default function Dashboard({ components, api }) {
             <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
               {error}
 
-              <button
-                className="ml-2 underline"
-                onClick={loadData}
-              >
+              <button className="ml-2 underline" onClick={loadData}>
                 Retry
               </button>
             </div>
           )}
 
           {/* OVERVIEW */}
-
-          {page === "overview" && (
-            <Overview
-              {...shared}
-              setPage={setPage}
-            />
-          )}
+          {page === "overview" && <Overview {...shared} setPage={setPage} />}
 
           {/* STUDENTS */}
-
-          {page === "students" && (
-            <StudentsList {...shared} />
-          )}
+          {page === "students" && <StudentsList {...shared} />}
 
           {/* ACTIVITIES */}
-
-          {page === "activities" && (
-            <Activities {...shared} />
-          )}
+          {page === "activities" && <Activities {...shared} />}
 
           {/* EXAMS */}
-
           {page === "exams" && (
-            <Exams
-              {...shared}
+            <Exams {...shared} students={data.students} exams={data.exams} />
+          )}
+
+          {/* MONTHLY STATUS */}
+          {page === "monthly-status" && (
+            <MonthlyStatus
               students={data.students}
-              exams={data.exams}
+              activities={data.activities}
             />
           )}
 
           {/* REPORTS */}
-
-          {page === "reports" && (
-            <Reports {...shared} />
-          )}
-
+          {page === "reports" && <Reports {...shared} />}
+          
           {/* FOOTER */}
 
           <footer className="mt-8 text-center text-xs text-slate-400">
             Campus LMS · Student Performance Management
           </footer>
-
         </div>
       </main>
     </div>

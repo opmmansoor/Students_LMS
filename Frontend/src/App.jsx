@@ -40,6 +40,7 @@ import Activities from "./Components/Activities";
 import Exams from "./Components/Exams/Exams";
 import Reports from "./Components/Reports";
 import Dashboard from "./Components/Dashboard";
+import MonthlyStatus from "./Components/MonthlyStatus";
 
 export default function App() {
   const dashboardProps = {
@@ -51,6 +52,7 @@ export default function App() {
       Activities,
       Exams,
       Reports,
+      MonthlyStatus
     },
 
     api: {
