@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const activitySchema = new mongoose.Schema(
@@ -30,7 +29,7 @@ const activitySchema = new mongoose.Schema(
     points: {
       type: Number,
       required: true,
-      min: 0,
+      default: 0,
     },
 
     date: {
@@ -63,7 +62,7 @@ const activitySchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 export default mongoose.model("Activity", activitySchema);
