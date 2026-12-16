@@ -9,9 +9,11 @@ const categories = [
   "Discipline",
   "Respect and attitude",
   "Homework completion",
-  "Attendance / punctuality",
+  "punctuality",
   "Leadership",
   "Helping others",
+  "Assignment",
+  "Hifz",
   "Other",
 ];
 
@@ -50,15 +52,23 @@ export default function BatchActivityModal({
     [students],
   );
 
-  // STUDENTS IN SELECTED CLASS
-  const classStudents = useMemo(
-    () =>
-      students.filter(
+  // STUDENTS IN SELECTED CLASS — SORT BY STUDENT ID
+const classStudents = useMemo(
+  () =>
+    students
+      .filter(
         (student) =>
           String(student.className || student.class) === String(className),
+      )
+      .sort((a, b) =>
+        String(a.code || a.admissionNumber || a.id || "").localeCompare(
+          String(b.code || b.admissionNumber || b.id || ""),
+          undefined,
+          { numeric: true, sensitivity: "base" },
+        ),
       ),
-    [students, className],
-  );
+  [students, className],
+);
 
   // LOAD EXISTING RECORDS FOR DATE + CLASS + CATEGORY
   useEffect(() => {

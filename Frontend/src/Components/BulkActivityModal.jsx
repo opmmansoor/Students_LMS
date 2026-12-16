@@ -7,12 +7,14 @@ const categories = [
   "Discipline",
   "Respect and attitude",
   "Homework completion",
-  "Attendance / punctuality",
+  "punctuality",
   "Leadership",
   "Qiraath",
   "Helping others",
   "Swalath",
   "Niskaram",
+  "Assignment",
+  "Hifz",
   "Other",
 ];
 
